@@ -532,6 +532,13 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
     linear-gradient(135deg, #10332f, #0a192f 72%);
 }
 
+.slide--game::before {
+  background:
+    radial-gradient(circle at 78% 16%, rgba(187, 154, 247, 0.55), transparent 38%),
+    radial-gradient(circle at 16% 88%, rgba(247, 118, 142, 0.35), transparent 40%),
+    linear-gradient(160deg, #2a1a4a, #0a192f 74%);
+}
+
 .slide-art {
   position: absolute;
   inset: auto 0 18px 0;
