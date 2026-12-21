@@ -1119,7 +1119,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 3D photo visuals + full-bleed carousel (reference style) */
 .visual-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.zig-visual::before { z-index: 1; background-image: linear-gradient(to top, rgba(0,0,0,0.55), transparent 45%); background-size: auto; }
+.zig-visual::before { z-index: 1; background-image: none; background-size: auto; }
 .visual-tag { z-index: 2; }
 .slide { align-items: flex-end; min-height: 460px; padding: 64px 84px 54px; }
 .slide-art { inset: 0; }
