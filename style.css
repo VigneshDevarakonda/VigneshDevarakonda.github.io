@@ -1131,3 +1131,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Software slides without photos (game slide keeps its image) */
 .slide:not(.slide--game) { align-items: center; }
 .slide:not(.slide--game)::after { background: radial-gradient(ellipse 70% 90% at 50% 110%, rgba(100,255,218,0.14), transparent 60%), linear-gradient(rgba(10,25,47,0.55), rgba(10,25,47,0.75)); }
+
+/* Game card image header */
+.card--game { overflow: hidden; }
+.card-img { width: calc(100% + 56px); margin: -28px -28px 20px; height: 150px; object-fit: cover; border-radius: 14px 14px 0 0; display: block; }
