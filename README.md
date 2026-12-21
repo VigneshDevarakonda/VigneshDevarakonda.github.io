@@ -1,7 +1,8 @@
 # Vignesh Devarakonda — Portfolio
 
-A single-page static portfolio site: deep navy + mint, San Francisco-style
-typography, typewriter hero with a particle constellation, experience tabs,
+A single-page static portfolio site: deep navy + mint, NTR typography, typewriter hero beside a dotted-particle
+portrait (built from the About photo), crosshair cursor, a game-mode
+platformer, experience tabs,
 a featured-project carousel, computer-vision project rows, and certifications.
 
 Plain HTML/CSS/JS — no framework, no build step.
@@ -12,7 +13,7 @@ Plain HTML/CSS/JS — no framework, no build step.
 |---|---|
 | `index.html` | All content and structure |
 | `style.css` | Theme, layout, responsive breakpoints, reduced-motion support |
-| `script.js` | Typewriter, particles, tabs, carousel, scrollspy, reveal-on-scroll, mobile nav |
+| `script.js` | Typewriter, dotted portrait, cursor, game mode, tabs, carousel, scrollspy, reveal-on-scroll, mobile nav |
 | `DESIGN.md` | Design spec the site was built from |
 
 ## Run locally
@@ -45,6 +46,6 @@ exactly `VigneshDevarakonda.github.io` instead.
   (`HERO`, `ABOUT`, `EXPERIENCE`, `SOFTWARE`, `COMPUTER VISION`,
   `CERTIFICATIONS`).
 - Colours and fonts are CSS variables at the top of `style.css`.
-- The portrait loads from the GitHub avatar
-  (`https://github.com/VigneshDevarakonda.png`); swap the `src` in the
-  About section to use a different photo.
+- The About portrait is `assets/vignesh.jpg`; the hero dotted portrait reads
+  its `src` from that `<img>`, so swapping the About photo (or inlining it as
+  a data URI for deployment) updates both.

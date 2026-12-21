@@ -5,14 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vignesh Devarakonda — AI/ML Engineer</title>
   <meta name="description" content="Vignesh Devarakonda is an aspiring AI/ML engineer in Hyderabad building agent systems, LLM infrastructure, RAG pipelines and computer-vision projects." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a192f'/%3E%3Ctext x='32' y='44' font-family='-apple-system,Inter,sans-serif' font-size='36' font-weight='800' fill='%2364ffda' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a192f'/%3E%3Ctext x='32' y='44' font-family='NTR,sans-serif' font-size='40' fill='%2364ffda' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=NTR&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <a class="skip-link" href="#about">Skip to content</a>
+  <div class="cursor-cross" id="cursorCross" aria-hidden="true"><span></span><span></span></div>
+
+  <div class="game-ui">
+    <button class="game-pill" id="gameToggle" type="button" aria-pressed="false" aria-label="Toggle game mode">
+      <span class="game-dot" aria-hidden="true"></span><span id="gameToggleLabel">GAME MODE</span>
+    </button>
+    <div class="game-info-wrap">
+      <button class="game-info" id="gameInfoBtn" type="button" aria-label="How to play game mode" aria-expanded="false">i</button>
+      <div class="game-info-pop" id="gameInfoPop" role="note" hidden>
+        <strong>How to play</strong>
+        <p>Move with <kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd>/<kbd>D</kbd>. Jump with <kbd>Space</kbd>, <kbd>W</kbd> or <kbd>↑</kbd>.</p>
+        <p>Hop across the platforms and collect all 5 purple stars hidden around the page. Mind the drop!</p>
+      </div>
+    </div>
+  </div>
+  <div class="game-counter" id="gameCounter" hidden aria-live="polite"><span class="game-star" aria-hidden="true">✳</span> <span id="gameCount">0 / 5</span></div>
+
+  <div class="game-modal-backdrop" id="gameModal" hidden>
+    <div class="game-modal" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
+      <h2 id="gameModalTitle">you fell!</h2>
+      <p id="gameModalText">Gravity remains undefeated. Shake it off and hop back in — the stars are still waiting.</p>
+      <button class="btn game-retry" id="gameRetry" type="button">try again</button>
+      <p class="game-modal-hint">or press <kbd>space</kbd></p>
+    </div>
+  </div>
+  <div class="game-toast" id="gameToast" hidden role="status"></div>
+  <div class="game-touch" id="gameTouch" hidden aria-label="Game touch controls">
+    <button type="button" data-game-key="left" aria-label="Move left">◀</button>
+    <button type="button" data-game-key="jump" aria-label="Jump">▲</button>
+    <button type="button" data-game-key="right" aria-label="Move right">▶</button>
+  </div>
 
   <header class="nav" id="top">
     <nav class="nav-inner" aria-label="Primary">
@@ -48,17 +79,21 @@
   <main>
     <!-- ================= HERO ================= -->
     <section class="hero" id="home" aria-label="Introduction">
-      <canvas class="particles" id="particles" aria-hidden="true"></canvas>
-      <div class="hero-inner">
-        <h1 class="hero-title" aria-label="hi, vignesh here.">
-          <span id="typewriter" aria-hidden="true">hi, <span class="mint">vignesh</span> here.</span><span class="cursor" aria-hidden="true">|</span>
-        </h1>
-        <p class="hero-sub">
-          Aspiring AI/ML engineer based in Hyderabad, India. I build agent
-          systems, LLM infrastructure and computer-vision projects that hold
-          up beyond the demo — with tests, memory, and answers you can verify.
-        </p>
-        <a class="btn" href="mailto:vigneshdevarakondaa@gmail.com">Say hi!</a>
+      <div class="hero-grid">
+        <div class="hero-portrait" aria-hidden="true">
+          <canvas class="dot-portrait" id="dotPortrait"></canvas>
+        </div>
+        <div class="hero-inner">
+          <h1 class="hero-title" aria-label="hi, vignesh here.">
+            <span id="typewriter" aria-hidden="true">hi, <span class="mint">vignesh</span> here.</span><span class="cursor" aria-hidden="true">|</span>
+          </h1>
+          <p class="hero-sub">
+            Aspiring AI/ML engineer based in Hyderabad, India. I build agent
+            systems, LLM infrastructure and computer-vision projects that hold
+            up beyond the demo — with tests, memory, and answers you can verify.
+          </p>
+          <a class="btn" href="mailto:vigneshdevarakondaa@gmail.com">Say hi!</a>
+        </div>
       </div>
       <a class="scroll-hint" href="#about" aria-label="Scroll to about section">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>

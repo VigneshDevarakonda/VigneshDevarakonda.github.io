@@ -1,5 +1,5 @@
 /* Vignesh Devarakonda — portfolio interactions
-   Typewriter hero, particle constellation, tabs, carousel,
+   Typewriter hero, dotted portrait, crosshair cursor, game mode, tabs, carousel,
    scrollspy, reveal-on-scroll, mobile nav. No dependencies. */
 (function () {
   "use strict";
@@ -51,105 +51,161 @@
     window.setTimeout(step, 350);
   })();
 
-  /* ---------- Particle constellation (hero, left side) ---------- */
-  (function particles() {
-    var canvas = document.getElementById("particles");
-    if (!canvas || reducedMotion) return;
+  /* ---------- Dotted portrait (hero) ---------- */
+  (function dotPortrait() {
+    var canvas = document.getElementById("dotPortrait");
+    if (!canvas) return;
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    var dots = [];
     var width = 0;
     var height = 0;
-    var points = [];
+    var mouse = { x: -9999, y: -9999 };
     var rafId = null;
     var running = false;
+    var startTime = performance.now();
+    var img = new Image();
 
-    function resize() {
+    function buildDots() {
       var rect = canvas.parentElement.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed();
-    }
+      dots = [];
+      if (!img.complete || !img.naturalWidth) return;
 
-    function seed() {
-      var count = Math.max(28, Math.min(80, Math.floor((width * height) / 22000)));
-      points = [];
-      for (var i = 0; i < count; i++) {
-        points.push({
-          x: Math.random() * width * 0.62,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.32,
-          vy: (Math.random() - 0.5) * 0.32,
-          r: 1 + Math.random() * 1.7
-        });
-      }
-    }
-
-    function frame() {
-      ctx.clearRect(0, 0, width, height);
-      var linkDist = 128;
-
-      for (var i = 0; i < points.length; i++) {
-        var p = points[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0 || p.x > width * 0.66) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
-        p.x = Math.max(0, Math.min(width * 0.66, p.x));
-        p.y = Math.max(0, Math.min(height, p.y));
+      var spacing = width < 380 ? 7 : 8;
+      var cols = Math.floor(width / spacing);
+      var rows = Math.floor(height / spacing);
+      var off = document.createElement("canvas");
+      off.width = cols;
+      off.height = rows;
+      var octx = off.getContext("2d", { willReadFrequently: true });
+      // Cover-crop the square photo into the portrait box, favouring the face (upper centre).
+      var scale = Math.max(cols / img.naturalWidth, rows / img.naturalHeight);
+      var dw = img.naturalWidth * scale;
+      var dh = img.naturalHeight * scale;
+      octx.drawImage(img, (cols - dw) / 2, Math.min(0, (rows - dh) * 0.18), dw, dh);
+      var data;
+      try {
+        data = octx.getImageData(0, 0, cols, rows).data;
+      } catch (err) {
+        return; // tainted/unreadable image: leave canvas blank rather than break the page
       }
 
-      for (var a = 0; a < points.length; a++) {
-        for (var b = a + 1; b < points.length; b++) {
-          var dx = points[a].x - points[b].x;
-          var dy = points[a].y - points[b].y;
-          var dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < linkDist) {
-            ctx.strokeStyle = "rgba(100, 255, 218," + (0.22 * (1 - dist / linkDist)).toFixed(3) + ")";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(points[a].x, points[a].y);
-            ctx.lineTo(points[b].x, points[b].y);
-            ctx.stroke();
-          }
+      var lum = new Float32Array(cols * rows);
+      for (var i = 0; i < cols * rows; i++) {
+        lum[i] = 0.2126 * data[i * 4] + 0.7152 * data[i * 4 + 1] + 0.0722 * data[i * 4 + 2];
+      }
+
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var idx = y * cols + x;
+          var v = (lum[idx] - 42) / (225 - 42);
+          v = Math.max(0, Math.min(1, v));
+          // Edge emphasis so hair/hoodie outlines read against the dark shelves,
+          // plus an elliptical vignette so the background products fall away.
+          var gx = lum[y * cols + Math.min(cols - 1, x + 1)] - lum[y * cols + Math.max(0, x - 1)];
+          var gy = lum[Math.min(rows - 1, y + 1) * cols + x] - lum[Math.max(0, y - 1) * cols + x];
+          var edge = Math.min(1, Math.sqrt(gx * gx + gy * gy) / 110);
+          var nx = (x / cols - 0.46) / 0.52;
+          var ny = (y / rows - 0.46) / 0.58;
+          var vig = Math.pow(Math.max(0, 1 - (nx * nx + ny * ny)), 0.65);
+          var strength = Math.max(Math.pow(v, 0.9), edge * 0.5) * (0.25 + 0.75 * vig);
+          if (strength < 0.09) continue;
+          dots.push({
+            x: x * spacing + spacing / 2,
+            y: y * spacing + spacing / 2,
+            ox: 0,
+            oy: 0,
+            vx: 0,
+            vy: 0,
+            r: 0.55 + 2.7 * Math.pow(strength, 1.3),
+            a: 0.10 + 0.90 * strength,
+            phase: (x * 0.32 + y * 0.21)
+          });
         }
       }
+    }
 
-      ctx.fillStyle = "rgba(100, 255, 218, 0.75)";
-      points.forEach(function (p) {
+    function draw(now) {
+      ctx.clearRect(0, 0, width, height);
+      var t = (now - startTime) / 1000;
+      for (var i = 0; i < dots.length; i++) {
+        var d = dots[i];
+        var waveX = reducedMotion ? 0 : Math.sin(t * 1.15 + d.phase) * 1.6;
+        var waveY = reducedMotion ? 0 : Math.cos(t * 0.95 + d.phase * 1.3) * 1.6;
+        var px = d.x + waveX + d.ox;
+        var py = d.y + waveY + d.oy;
+        var dx = px - mouse.x;
+        var dy = py - mouse.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var glow = 0;
+        if (dist < 105) {
+          var force = (1 - dist / 105) * 2.6;
+          d.vx += (dx / (dist || 1)) * force;
+          d.vy += (dy / (dist || 1)) * force;
+          glow = 1 - dist / 105;
+        }
+        // Spring back home with damping.
+        d.vx += (-d.ox * 0.055);
+        d.vy += (-d.oy * 0.055);
+        d.vx *= 0.82;
+        d.vy *= 0.82;
+        d.ox += d.vx;
+        d.oy += d.vy;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(100, 255, 218," + Math.min(1, d.a + glow * 0.45).toFixed(3) + ")";
+        ctx.arc(px, py, d.r + glow * 1.5, 0, Math.PI * 2);
         ctx.fill();
-      });
-
-      if (running) rafId = window.requestAnimationFrame(frame);
+      }
+      if (running && !reducedMotion) rafId = window.requestAnimationFrame(draw);
     }
 
     function start() {
       if (running) return;
       running = true;
-      rafId = window.requestAnimationFrame(frame);
+      rafId = window.requestAnimationFrame(draw);
     }
     function stop() {
       running = false;
       if (rafId) window.cancelAnimationFrame(rafId);
     }
 
-    resize();
-    start();
+    canvas.parentElement.addEventListener("pointermove", function (event) {
+      var rect = canvas.getBoundingClientRect();
+      mouse.x = event.clientX - rect.left;
+      mouse.y = event.clientY - rect.top;
+    });
+    canvas.parentElement.addEventListener("pointerleave", function () {
+      mouse.x = -9999;
+      mouse.y = -9999;
+    });
+
+    // Read the src from the About portrait so a data-URI swap there feeds this canvas too.
+    var aboutImg = document.querySelector("[data-code-portrait] .portrait");
+    img.onload = function () {
+      buildDots();
+      if (reducedMotion) draw(performance.now());
+      else start();
+    };
+    img.onerror = function () { /* graceful: hero text still stands on its own */ };
+    img.src = aboutImg ? (aboutImg.currentSrc || aboutImg.src) : "assets/vignesh.jpg";
 
     var resizeTimer = null;
     window.addEventListener("resize", function () {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(resize, 160);
+      resizeTimer = window.setTimeout(function () {
+        buildDots();
+        if (reducedMotion) draw(performance.now());
+      }, 160);
     });
 
-    // Only animate while the hero is on screen
-    if ("IntersectionObserver" in window) {
+    if ("IntersectionObserver" in window && !reducedMotion) {
       new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) start();
@@ -158,6 +214,38 @@
       }).observe(canvas.parentElement);
     }
   })();
+
+  /* ---------- Crosshair cursor ---------- */
+  (function crosshairCursor() {
+    var cross = document.getElementById("cursorCross");
+    if (!cross || reducedMotion) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    document.body.classList.add("has-crosshair");
+    var tx = -100, ty = -100, x = -100, y = -100, raf = null;
+    function loop() {
+      x += (tx - x) * 0.32;
+      y += (ty - y) * 0.32;
+      var rot = cross.classList.contains("is-hover") ? 45 : 0;
+      cross.style.transform = "translate(" + x + "px," + y + "px) rotate(" + rot + "deg)";
+      if (Math.abs(tx - x) > 0.1 || Math.abs(ty - y) > 0.1) {
+        raf = window.requestAnimationFrame(loop);
+      } else {
+        raf = null;
+      }
+    }
+    document.addEventListener("pointermove", function (event) {
+      tx = event.clientX;
+      ty = event.clientY;
+      cross.classList.add("is-visible");
+      var interactive = event.target.closest && event.target.closest("a, button, .card, .tab, .dash");
+      cross.classList.toggle("is-hover", !!interactive);
+      if (!raf) raf = window.requestAnimationFrame(loop);
+    }, { passive: true });
+    document.addEventListener("pointerleave", function () {
+      cross.classList.remove("is-visible");
+    });
+  })();
+
 
   /* ---------- Mobile nav ---------- */
   (function mobileNav() {
@@ -421,5 +509,412 @@
       visible = true;
       raf = requestAnimationFrame(frame);
     }
+  })();
+
+  /* ---------- Game mode platformer ---------- */
+  (function gameMode() {
+    var toggle = document.getElementById("gameToggle");
+    var toggleLabel = document.getElementById("gameToggleLabel");
+    var counter = document.getElementById("gameCounter");
+    var countEl = document.getElementById("gameCount");
+    var modal = document.getElementById("gameModal");
+    var retryBtn = document.getElementById("gameRetry");
+    var toast = document.getElementById("gameToast");
+    var touch = document.getElementById("gameTouch");
+    var infoBtn = document.getElementById("gameInfoBtn");
+    var infoPop = document.getElementById("gameInfoPop");
+    if (!toggle) return;
+
+    if (infoBtn && infoPop) {
+      infoBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        var open = infoPop.hidden;
+        infoPop.hidden = !open;
+        infoBtn.setAttribute("aria-expanded", String(open));
+      });
+      document.addEventListener("click", function (event) {
+        if (!infoPop.hidden && !infoPop.contains(event.target)) {
+          infoPop.hidden = true;
+          infoBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    var active = false;
+    var paused = false;
+    var canvas = null;
+    var ctx = null;
+    var raf = null;
+    var platforms = [];
+    var stars = [];
+    var collected = 0;
+    var keys = { left: false, right: false, jump: false };
+    var jumpQueued = false;
+    var lastTime = 0;
+    var toastTimer = null;
+    var player = null;
+
+    function docSize() {
+      return {
+        w: Math.max(document.documentElement.clientWidth, document.body.clientWidth),
+        h: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)
+      };
+    }
+
+    function buildWorld() {
+      var size = docSize();
+      platforms = [];
+      // Platforms from real page elements.
+      var selectors = ".section-heading, .carousel, .card, .zig-visual, .skills-strip, .hero-inner, .portrait-wrap";
+      document.querySelectorAll(selectors).forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.width < 90 || r.height < 8) return;
+        platforms.push({
+          x: r.left + window.scrollX,
+          y: r.top + window.scrollY,
+          w: Math.min(r.width, size.w),
+          el: true
+        });
+      });
+      // Connector platforms so every stretch is jumpable (jump height ~165px).
+      var seed = 7;
+      function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+      for (var y = 330; y < size.h - 160; y += 158) {
+        var near = platforms.some(function (p) { return Math.abs(p.y - y) < 62; });
+        if (near) continue;
+        var w = 150 + rand() * 130;
+        var x = 40 + rand() * Math.max(60, size.w - w - 80);
+        platforms.push({ x: x, y: y, w: w, el: false });
+      }
+      // Spawn platform under the hero.
+      platforms.push({ x: 48, y: 300, w: 240, el: false, spawn: true });
+      platforms.sort(function (a, b) { return a.y - b.y; });
+
+      // Five stars spread through the page, sitting above platforms.
+      var fractions = [0.1, 0.3, 0.5, 0.7, 0.9];
+      var previous = stars.map(function (s) { return s.taken; });
+      stars = fractions.map(function (f, i) {
+        var targetY = size.h * f;
+        var best = null;
+        platforms.forEach(function (p) {
+          if (!best || Math.abs(p.y - targetY) < Math.abs(best.y - targetY)) best = p;
+        });
+        return {
+          x: best.x + best.w / 2,
+          y: best.y - 34,
+          taken: !!previous[i],
+          phase: i * 1.3
+        };
+      });
+      collected = stars.filter(function (s) { return s.taken; }).length;
+      updateCounter();
+    }
+
+    function spawn() {
+      player = {
+        x: 130, y: 300 - 38, w: 28, h: 38,
+        vx: 0, vy: 0, dir: 1, grounded: false, walk: 0
+      };
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function updateCounter() {
+      if (countEl) countEl.textContent = collected + " / 5";
+    }
+
+    function showToast(text) {
+      if (!toast) return;
+      toast.textContent = text;
+      toast.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(function () { toast.hidden = true; }, 4200);
+    }
+
+    function drawStar(x, y, r, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = "#bb9af7";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(187,154,247,0.9)";
+      ctx.shadowBlur = 12;
+      for (var i = 0; i < 3; i++) {
+        var a = (Math.PI / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * r, -Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlayer(now) {
+      var p = player;
+      var moving = Math.abs(p.vx) > 0.4 && p.grounded;
+      var step = moving ? Math.sin(now / 90) : 0;
+      ctx.save();
+      ctx.translate(Math.round(p.x), Math.round(p.y));
+      ctx.shadowColor = "rgba(100,255,218,0.55)";
+      ctx.shadowBlur = 10;
+      // legs
+      ctx.fillStyle = "#64ffda";
+      ctx.fillRect(4 + step * 4, 30, 7, 8);
+      ctx.fillRect(17 - step * 4, 30, 7, 8);
+      // body
+      ctx.fillStyle = "#112240";
+      ctx.strokeStyle = "#64ffda";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(3, 15, 22, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#64ffda";
+      ctx.fillRect(11, 21, 6, 6);
+      // arms
+      ctx.fillRect(-2, 18 - step * 3, 5, 11);
+      ctx.fillRect(25, 18 + step * 3, 5, 11);
+      // head / helmet
+      ctx.fillStyle = "#ccd6f6";
+      ctx.beginPath();
+      ctx.roundRect(2, 0, 24, 16, 7);
+      ctx.fill();
+      ctx.fillStyle = "#0a192f";
+      ctx.beginPath();
+      ctx.roundRect(6, 5, 16, 7, 3);
+      ctx.fill();
+      ctx.fillStyle = "#64ffda";
+      var eyeShift = p.dir * 2;
+      ctx.fillRect(9 + eyeShift, 7, 3, 3);
+      ctx.fillRect(16 + eyeShift, 7, 3, 3);
+      // antenna
+      ctx.strokeStyle = "#64ffda";
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(14, -6);
+      ctx.stroke();
+      ctx.fillStyle = "#bb9af7";
+      ctx.beginPath();
+      ctx.arc(14, -8, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function frame(now) {
+      if (!active) return;
+      raf = window.requestAnimationFrame(frame);
+      if (paused || !player) return;
+      var dt = Math.min(2.2, (now - (lastTime || now)) / 16.667 || 1);
+      lastTime = now;
+      var size = docSize();
+      var p = player;
+
+      var accel = p.grounded ? 0.75 : 0.45;
+      if (keys.left) { p.vx -= accel * dt; p.dir = -1; }
+      if (keys.right) { p.vx += accel * dt; p.dir = 1; }
+      if (!keys.left && !keys.right) p.vx *= Math.pow(p.grounded ? 0.72 : 0.94, dt);
+      p.vx = Math.max(-5.2, Math.min(5.2, p.vx));
+      if (jumpQueued && p.grounded) {
+        p.vy = -13.6;
+        p.grounded = false;
+      }
+      jumpQueued = false;
+      p.vy = Math.min(16, p.vy + 0.55 * dt);
+
+      var prevBottom = p.y + p.h;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.x = Math.max(2, Math.min(size.w - p.w - 2, p.x));
+
+      var wasGrounded = p.grounded;
+      p.grounded = false;
+      if (p.vy >= 0) {
+        for (var i = 0; i < platforms.length; i++) {
+          var plat = platforms[i];
+          if (p.x + p.w > plat.x + 3 && p.x < plat.x + plat.w - 3 &&
+              prevBottom <= plat.y + 9 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.grounded = true;
+            break;
+          }
+        }
+      }
+      if (p.grounded && !wasGrounded) p.walk = 0;
+
+      // Collect stars.
+      stars.forEach(function (star) {
+        if (star.taken) return;
+        var cx = p.x + p.w / 2;
+        var cy = p.y + p.h / 2;
+        if (Math.abs(cx - star.x) < 34 && Math.abs(cy - star.y) < 42) {
+          star.taken = true;
+          collected++;
+          updateCounter();
+          if (collected >= 5) {
+            showToast("✳ All 5 stars collected — portfolio cleared. Nice hopping!");
+          } else {
+            showToast("✳ Star collected: " + collected + " / 5");
+          }
+        }
+      });
+
+      // Fell off the world?
+      if (p.y > size.h - 30 || p.y > window.scrollY + window.innerHeight + 420) {
+        paused = true;
+        if (modal) {
+          modal.hidden = false;
+          if (retryBtn) retryBtn.focus();
+        }
+        return;
+      }
+
+      // Camera: keep the character comfortably in view.
+      var screenY = p.y - window.scrollY;
+      var vh = window.innerHeight;
+      if (screenY < vh * 0.28 || screenY > vh * 0.72) {
+        window.scrollTo({ top: Math.max(0, p.y - vh * 0.45), behavior: "auto" });
+      }
+
+      // Draw.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      platforms.forEach(function (plat) {
+        ctx.save();
+        ctx.strokeStyle = plat.el ? "rgba(100,255,218,0.5)" : "rgba(100,255,218,0.9)";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.shadowColor = "rgba(100,255,218,0.65)";
+        ctx.shadowBlur = plat.el ? 4 : 9;
+        ctx.beginPath();
+        ctx.moveTo(plat.x, plat.y);
+        ctx.lineTo(plat.x + plat.w, plat.y);
+        ctx.stroke();
+        ctx.restore();
+      });
+      stars.forEach(function (star) {
+        if (star.taken) return;
+        var bob = Math.sin(now / 420 + star.phase) * 5;
+        drawStar(star.x, star.y + bob, 13, now / 900 + star.phase);
+      });
+      drawPlayer(now);
+    }
+
+    function sizeCanvas() {
+      var size = docSize();
+      canvas.width = size.w;
+      canvas.height = size.h;
+      canvas.style.width = size.w + "px";
+      canvas.style.height = size.h + "px";
+    }
+
+    function start() {
+      active = true;
+      paused = false;
+      stars = [];
+      collected = 0;
+      canvas = document.createElement("canvas");
+      canvas.className = "game-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      document.body.appendChild(canvas);
+      ctx = canvas.getContext("2d");
+      sizeCanvas();
+      buildWorld();
+      spawn();
+      toggle.setAttribute("aria-pressed", "true");
+      if (toggleLabel) toggleLabel.textContent = "EXIT GAME";
+      if (counter) counter.hidden = false;
+      if (touch) touch.hidden = false;
+      lastTime = 0;
+      raf = window.requestAnimationFrame(frame);
+      showToast("Game mode on — collect the 5 purple stars!");
+    }
+
+    function stop() {
+      active = false;
+      paused = false;
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = null;
+      if (canvas) canvas.remove();
+      canvas = null;
+      ctx = null;
+      keys = { left: false, right: false, jump: false };
+      toggle.setAttribute("aria-pressed", "false");
+      if (toggleLabel) toggleLabel.textContent = "GAME MODE";
+      if (counter) counter.hidden = true;
+      if (touch) touch.hidden = true;
+      if (modal) modal.hidden = true;
+      if (toast) toast.hidden = true;
+    }
+
+    function retry() {
+      if (!active) return;
+      if (modal) modal.hidden = true;
+      paused = false;
+      spawn();
+      lastTime = 0;
+    }
+
+    toggle.addEventListener("click", function () {
+      if (active) stop();
+      else start();
+    });
+    if (retryBtn) retryBtn.addEventListener("click", retry);
+
+    document.addEventListener("keydown", function (event) {
+      if (!active) return;
+      var key = event.key;
+      if (paused) {
+        if (key === " " || key === "Enter") {
+          event.preventDefault();
+          retry();
+        }
+        return;
+      }
+      if (key === "ArrowLeft" || key === "a" || key === "A") { keys.left = true; event.preventDefault(); }
+      else if (key === "ArrowRight" || key === "d" || key === "D") { keys.right = true; event.preventDefault(); }
+      else if (key === " " || key === "ArrowUp" || key === "w" || key === "W") {
+        if (!event.repeat) jumpQueued = true;
+        keys.jump = true;
+        event.preventDefault();
+      } else if (key === "Escape") {
+        stop();
+      }
+    });
+    document.addEventListener("keyup", function (event) {
+      var key = event.key;
+      if (key === "ArrowLeft" || key === "a" || key === "A") keys.left = false;
+      else if (key === "ArrowRight" || key === "d" || key === "D") keys.right = false;
+      else if (key === " " || key === "ArrowUp" || key === "w" || key === "W") keys.jump = false;
+    });
+
+    if (touch) {
+      touch.querySelectorAll("[data-game-key]").forEach(function (btn) {
+        var name = btn.getAttribute("data-game-key");
+        function press(event) {
+          event.preventDefault();
+          if (paused) { retry(); return; }
+          if (name === "jump") jumpQueued = true;
+          else keys[name] = true;
+        }
+        function release(event) {
+          event.preventDefault();
+          if (name !== "jump") keys[name] = false;
+        }
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointerleave", release);
+        btn.addEventListener("pointercancel", release);
+      });
+    }
+
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (!active) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        sizeCanvas();
+        buildWorld();
+      }, 220);
+    });
   })();
 })();
