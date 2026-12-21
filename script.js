@@ -80,18 +80,20 @@
 
       // ASCII-art portrait like the reference: sparse glyph grid,
       // '.' for the dark silhouette up to '#' on the brightest skin.
-      var spacingX = width < 380 ? 7.5 : 9;
-      var spacingY = width < 380 ? 11 : 13;
+      var spacingX = width < 380 ? 6.5 : 7.5;
+      var spacingY = width < 380 ? 9 : 10.5;
       var cols = Math.floor(width / spacingX);
       var rows = Math.floor(height / spacingY);
       var off = document.createElement("canvas");
       off.width = cols;
       off.height = rows;
       var octx = off.getContext("2d", { willReadFrequently: true });
-      // Contain-fit the cut-out portrait (transparent background) in the box.
-      var scale = Math.min(cols / img.naturalWidth, rows / img.naturalHeight);
-      var dw = img.naturalWidth * scale;
-      var dh = img.naturalHeight * scale;
+      // Contain-fit in PIXELS first, then convert to glyph cells.
+      // (Cells are taller than wide; fitting in cell units would stretch
+      // the portrait vertically and distort the face.)
+      var scale = Math.min(width / img.naturalWidth, height / img.naturalHeight);
+      var dw = (img.naturalWidth * scale) / spacingX;
+      var dh = (img.naturalHeight * scale) / spacingY;
       octx.clearRect(0, 0, cols, rows);
       octx.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
       var data;
@@ -135,7 +137,7 @@
 
     function draw(now) {
       ctx.clearRect(0, 0, width, height);
-      ctx.font = (width < 380 ? "10px" : "12px") + " ui-monospace, Menlo, Consolas, monospace";
+      ctx.font = (width < 380 ? "9px" : "11px") + " ui-monospace, Menlo, Consolas, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       var t = (now - startTime) / 1000;
