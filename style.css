@@ -1092,3 +1092,6 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .cursor { animation: none; }
   .scroll-hint { animation: none; }
 }
+
+/* Icon SVGs: never shrink/clip inside flex rows */
+.nav-socials svg, .footer-socials svg, .card-top a svg, .slide-link svg { flex: none; display: block; }
