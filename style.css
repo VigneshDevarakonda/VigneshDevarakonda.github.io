@@ -169,10 +169,10 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .hero-portrait {
   position: relative;
-  aspect-ratio: 1 / 1.08;
-  max-height: 72vh;
+  aspect-ratio: 3 / 4;
+  max-height: 78vh;
   justify-self: center;
-  width: min(100%, 500px);
+  width: min(100%, 460px);
 }
 .dot-portrait {
   position: absolute;

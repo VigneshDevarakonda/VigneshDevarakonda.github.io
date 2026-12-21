@@ -78,18 +78,19 @@
       dots = [];
       if (!img.complete || !img.naturalWidth) return;
 
-      var spacing = width < 380 ? 7 : 8;
+      var spacing = width < 380 ? 5.5 : 6;
       var cols = Math.floor(width / spacing);
       var rows = Math.floor(height / spacing);
       var off = document.createElement("canvas");
       off.width = cols;
       off.height = rows;
       var octx = off.getContext("2d", { willReadFrequently: true });
-      // Cover-crop the square photo into the portrait box, favouring the face (upper centre).
-      var scale = Math.max(cols / img.naturalWidth, rows / img.naturalHeight);
+      // Contain-fit the cut-out portrait (transparent background) in the box.
+      var scale = Math.min(cols / img.naturalWidth, rows / img.naturalHeight);
       var dw = img.naturalWidth * scale;
       var dh = img.naturalHeight * scale;
-      octx.drawImage(img, (cols - dw) / 2, Math.min(0, (rows - dh) * 0.18), dw, dh);
+      octx.clearRect(0, 0, cols, rows);
+      octx.drawImage(img, (cols - dw) / 2, (rows - dh) / 2, dw, dh);
       var data;
       try {
         data = octx.getImageData(0, 0, cols, rows).data;
@@ -105,18 +106,16 @@
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
           var idx = y * cols + x;
-          var v = (lum[idx] - 42) / (225 - 42);
-          v = Math.max(0, Math.min(1, v));
-          // Edge emphasis so hair/hoodie outlines read against the dark shelves,
-          // plus an elliptical vignette so the background products fall away.
+          // Cut-out only: transparent (formerly white) background makes no dots.
+          var alpha = data[idx * 4 + 3] / 255;
+          if (alpha < 0.35) continue;
+          var v = Math.max(0, Math.min(1, (lum[idx] - 15) / 165));
           var gx = lum[y * cols + Math.min(cols - 1, x + 1)] - lum[y * cols + Math.max(0, x - 1)];
           var gy = lum[Math.min(rows - 1, y + 1) * cols + x] - lum[Math.max(0, y - 1) * cols + x];
-          var edge = Math.min(1, Math.sqrt(gx * gx + gy * gy) / 110);
-          var nx = (x / cols - 0.46) / 0.52;
-          var ny = (y / rows - 0.46) / 0.58;
-          var vig = Math.pow(Math.max(0, 1 - (nx * nx + ny * ny)), 0.65);
-          var strength = Math.max(Math.pow(v, 0.9), edge * 0.5) * (0.25 + 0.75 * vig);
-          if (strength < 0.09) continue;
+          var edge = Math.min(1, Math.sqrt(gx * gx + gy * gy) / 130);
+          // Uniform silhouette base (dark hair/shirt still read) + brightness
+          // detail so the face/sunglasses pop, like the reference.
+          var strength = Math.min(1, (0.26 + 0.74 * Math.pow(v, 0.9) + edge * 0.22) * alpha);
           dots.push({
             x: x * spacing + spacing / 2,
             y: y * spacing + spacing / 2,
@@ -124,8 +123,8 @@
             oy: 0,
             vx: 0,
             vy: 0,
-            r: 0.55 + 2.7 * Math.pow(strength, 1.3),
-            a: 0.10 + 0.90 * strength,
+            r: 0.65 + 1.75 * Math.pow(strength, 1.25),
+            a: 0.16 + 0.84 * strength,
             phase: (x * 0.32 + y * 0.21)
           });
         }
@@ -186,8 +185,8 @@
       mouse.y = -9999;
     });
 
-    // Read the src from the About portrait so a data-URI swap there feeds this canvas too.
-    var aboutImg = document.querySelector("[data-code-portrait] .portrait");
+    // Hero cut-out source (data-URI swap at deploy feeds this canvas too).
+    var aboutImg = document.getElementById("heroSource") || document.querySelector("[data-code-portrait] .portrait");
     img.onload = function () {
       buildDots();
       if (reducedMotion) draw(performance.now());
