@@ -1102,3 +1102,16 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Icon SVGs: never shrink/clip inside flex rows */
 .nav-socials svg, .footer-socials svg, .card-top a svg, .slide-link svg { flex: none; display: block; }
+
+
+/* Opening animation: hero text + nav fade/slide in on load */
+@keyframes hero-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes nav-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+.nav { animation: nav-in 0.7s ease both; }
+.hero-title { animation: hero-in 0.8s ease 0.15s both; }
+.hero-sub { animation: hero-in 0.8s ease 0.35s both; }
+.hero-inner .btn { animation: hero-in 0.8s ease 0.55s both; }
+.game-ui { animation: hero-in 0.8s ease 0.7s both; }
+@media (prefers-reduced-motion: reduce) {
+  .nav, .hero-title, .hero-sub, .hero-inner .btn, .game-ui { animation: none; }
+}

@@ -65,6 +65,8 @@
     var rafId = null;
     var running = false;
     var startTime = performance.now();
+    var introDone = false;
+    var introStart = 0;
     var img = new Image();
 
     function buildDots() {
@@ -119,20 +121,25 @@
           var glyph = strength < 0.30 ? "." : strength < 0.45 ? "-" :
             strength < 0.60 ? "=" : strength < 0.74 ? "+" :
             strength < 0.87 ? "*" : "#";
+          // Opening animation: glyphs start scattered across the hero,
+          // then spring-assemble into the portrait (like the reference).
+          var scatter = !introDone && !reducedMotion;
           dots.push({
             x: x * spacingX + spacingX / 2,
             y: y * spacingY + spacingY / 2,
             glyph: glyph,
             row: y,
-            ox: 0,
-            oy: 0,
+            ox: scatter ? (Math.random() - 0.5) * width * 0.95 : 0,
+            oy: scatter ? (Math.random() - 0.5) * height * 0.95 : 0,
             vx: 0,
             vy: 0,
+            delay: scatter ? Math.random() * 0.55 : 0,
             a: 0.28 + 0.72 * strength,
             phase: (x * 0.32 + y * 0.21)
           });
         }
       }
+      if (!introDone) { introDone = true; introStart = performance.now(); }
     }
 
     function draw(now) {
@@ -158,14 +165,19 @@
           d.vy += (dy / (dist || 1)) * force;
           glow = 1 - dist / 105;
         }
-        // Spring back home with damping.
-        d.vx += (-d.ox * 0.055);
-        d.vy += (-d.oy * 0.055);
-        d.vx *= 0.82;
-        d.vy *= 0.82;
+        // Spring back home with damping (held scattered during intro delay).
+        var introElapsed = (now - introStart) / 1000;
+        var assembling = introElapsed >= d.delay;
+        if (assembling) {
+          d.vx += (-d.ox * 0.04);
+          d.vy += (-d.oy * 0.04);
+        }
+        d.vx *= 0.86;
+        d.vy *= 0.86;
         d.ox += d.vx;
         d.oy += d.vy;
-        ctx.fillStyle = "rgba(100, 255, 218," + Math.min(1, d.a + glow * 0.5).toFixed(3) + ")";
+        var fade = assembling ? Math.min(1, (introElapsed - d.delay) / 0.5 + 0.25) : 0.25;
+        ctx.fillStyle = "rgba(100, 255, 218," + Math.min(1, (d.a + glow * 0.5) * fade).toFixed(3) + ")";
         ctx.fillText(d.glyph, px, py);
       }
       if (running && !reducedMotion) rafId = window.requestAnimationFrame(draw);
