@@ -1,18 +1,18 @@
 /* ============================================================
    Vignesh Devarakonda — portfolio
-   Deep navy + mint, NTR type (matching reference).
+   Black + mint, NTR type (matching reference).
    ============================================================ */
 
 :root {
-  --bg: #0a192f;
-  --bg-card: #112240;
-  --bg-card-hover: #233554;
+  --bg: #000000;
+  --bg-card: #101013;
+  --bg-card-hover: #1c1c21;
   --accent: #64ffda;
   --accent-wash: rgba(100, 255, 218, 0.1);
-  --heading: #ccd6f6;
-  --body: #8892b0;
-  --body-light: #a8b2d1;
-  --hairline: #233554;
+  --heading: #f4f4f6;
+  --body: #a3a3ad;
+  --body-light: #d6d6de;
+  --hairline: #26262c;
   --nav-height: 64px;
   --content-width: 1000px;
   --font-sans: "NTR", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -70,7 +70,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   position: fixed;
   inset: 0 0 auto 0;
   height: var(--nav-height);
-  background: rgba(10, 25, 47, 0.92);
+  background: rgba(0, 0, 0, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--hairline);
@@ -369,7 +369,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 8px 12px;
   border: 1px solid rgba(100, 255, 218, 0.35);
   border-radius: 8px;
-  background: rgba(10, 25, 47, 0.82);
+  background: rgba(0, 0, 0, 0.82);
   color: var(--accent);
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 13px;
@@ -396,12 +396,12 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 16px;
-  box-shadow: 0 18px 40px rgba(2, 12, 27, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 .portrait:hover {
   transform: translateY(-4px);
-  box-shadow: 0 24px 48px rgba(2, 12, 27, 0.55);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
 }
 
 /* ---------------- Experience tabs ---------------- */
@@ -438,7 +438,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .tab.is-active {
   color: var(--accent);
   border-left-color: var(--accent);
-  background: rgba(17, 34, 64, 0.65);
+  background: rgba(16, 16, 19, 0.65);
 }
 
 .tab-panel h3 {
@@ -477,7 +477,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   position: relative;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 20px 44px rgba(2, 12, 27, 0.55);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
 }
 
 .carousel-track {
@@ -510,33 +510,33 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   z-index: -1;
   background:
     radial-gradient(ellipse 70% 90% at 50% 110%, rgba(100, 255, 218, 0.14), transparent 60%),
-    linear-gradient(rgba(10, 25, 47, 0.72), rgba(10, 25, 47, 0.88));
+    linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.88));
 }
 
 .slide--agents::before {
   background:
     radial-gradient(circle at 18% 22%, rgba(100, 255, 218, 0.5), transparent 34%),
     radial-gradient(circle at 84% 78%, rgba(122, 162, 247, 0.45), transparent 40%),
-    linear-gradient(135deg, #123a5c, #0a192f 70%);
+    linear-gradient(135deg, #123a5c, #000000 70%);
 }
 .slide--gateway::before {
   background:
     radial-gradient(circle at 82% 18%, rgba(187, 154, 247, 0.45), transparent 36%),
     radial-gradient(circle at 14% 84%, rgba(100, 255, 218, 0.4), transparent 38%),
-    linear-gradient(135deg, #1d2b53, #0a192f 72%);
+    linear-gradient(135deg, #1d2b53, #000000 72%);
 }
 .slide--rag::before {
   background:
     radial-gradient(circle at 50% 0%, rgba(158, 206, 106, 0.4), transparent 42%),
     radial-gradient(circle at 88% 88%, rgba(100, 255, 218, 0.38), transparent 36%),
-    linear-gradient(135deg, #10332f, #0a192f 72%);
+    linear-gradient(135deg, #10332f, #000000 72%);
 }
 
 .slide--game::before {
   background:
     radial-gradient(circle at 78% 16%, rgba(187, 154, 247, 0.55), transparent 38%),
     radial-gradient(circle at 16% 88%, rgba(247, 118, 142, 0.35), transparent 40%),
-    linear-gradient(160deg, #2a1a4a, #0a192f 74%);
+    linear-gradient(160deg, #2a1a4a, #000000 74%);
 }
 
 .slide-art {
@@ -587,7 +587,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(100, 255, 218, 0.45);
-  background: rgba(10, 25, 47, 0.65);
+  background: rgba(0, 0, 0, 0.65);
   color: var(--accent);
   cursor: pointer;
   display: flex;
@@ -634,7 +634,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   background: var(--bg-card);
   border-radius: 16px;
   padding: 28px;
-  box-shadow: 0 10px 30px rgba(2, 12, 27, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   transition: transform 0.25s ease, background 0.25s ease;
 }
 .card:hover {
@@ -691,7 +691,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   justify-content: center;
   color: rgba(100, 255, 218, 0.75);
   overflow: hidden;
-  box-shadow: 0 20px 44px rgba(2, 12, 27, 0.5);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
 }
 .zig-visual::before {
   content: "";
@@ -704,9 +704,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .zig-visual svg { position: relative; width: 78%; max-width: 360px; height: auto; }
 
-.visual--drone { background: radial-gradient(circle at 24% 18%, rgba(100,255,218,.34), transparent 42%), linear-gradient(140deg, #14406b, #0a192f 74%); }
-.visual--deepfake { background: radial-gradient(circle at 78% 20%, rgba(224,175,104,.32), transparent 42%), linear-gradient(140deg, #2b2a55, #0a192f 74%); }
-.visual--detect { background: radial-gradient(circle at 50% 0%, rgba(122,162,247,.36), transparent 46%), linear-gradient(140deg, #123a4d, #0a192f 74%); }
+.visual--drone { background: radial-gradient(circle at 24% 18%, rgba(100,255,218,.34), transparent 42%), linear-gradient(140deg, #14406b, #000000 74%); }
+.visual--deepfake { background: radial-gradient(circle at 78% 20%, rgba(224,175,104,.32), transparent 42%), linear-gradient(140deg, #2b2a55, #000000 74%); }
+.visual--detect { background: radial-gradient(circle at 50% 0%, rgba(122,162,247,.36), transparent 46%), linear-gradient(140deg, #123a4d, #000000 74%); }
 
 .visual-tag {
   position: absolute;
@@ -715,7 +715,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 5px 12px;
   border: 1px solid rgba(100, 255, 218, 0.5);
   border-radius: 999px;
-  background: rgba(10, 25, 47, 0.72);
+  background: rgba(0, 0, 0, 0.72);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -819,7 +819,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
     right: 0;
     flex-direction: column;
     gap: 0;
-    background: rgba(10, 25, 47, 0.98);
+    background: rgba(0, 0, 0, 0.98);
     border-bottom: 1px solid var(--hairline);
     padding: 10px 24px 18px;
     transform: translateY(-130%);
@@ -927,7 +927,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 7px 16px 8px;
   border: 1px solid rgba(100, 255, 218, 0.65);
   border-radius: 999px;
-  background: rgba(10, 25, 47, 0.82);
+  background: rgba(0, 0, 0, 0.82);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -951,7 +951,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   height: 28px;
   border-radius: 50%;
   border: 1px solid rgba(168, 178, 209, 0.55);
-  background: rgba(10, 25, 47, 0.82);
+  background: rgba(0, 0, 0, 0.82);
   color: var(--body-light);
   font-family: var(--font-mono);
   font-size: 14px;
@@ -967,11 +967,11 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 16px 18px;
   border: 1px solid var(--hairline);
   border-radius: 14px;
-  background: rgba(17, 34, 64, 0.97);
+  background: rgba(16, 16, 19, 0.97);
   color: var(--body-light);
   font-size: 18px;
   line-height: 1.35;
-  box-shadow: 0 18px 44px rgba(2, 12, 27, 0.6);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
 }
 .game-info-pop strong { color: var(--heading); font-size: 20px; }
 .game-info-pop p { margin: 8px 0 0; }
@@ -994,7 +994,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 7px 16px 8px;
   border: 1px solid rgba(187, 154, 247, 0.7);
   border-radius: 999px;
-  background: rgba(10, 25, 47, 0.86);
+  background: rgba(0, 0, 0, 0.86);
   color: var(--heading);
   font-family: var(--font-mono);
   font-size: 15px;
@@ -1050,11 +1050,11 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   padding: 13px 22px 15px;
   border: 1px solid rgba(100, 255, 218, 0.65);
   border-radius: 999px;
-  background: rgba(17, 34, 64, 0.96);
+  background: rgba(16, 16, 19, 0.96);
   color: var(--heading);
   font-size: 20px;
   text-align: center;
-  box-shadow: 0 18px 44px rgba(2, 12, 27, 0.6);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
 }
 .game-touch {
   position: fixed;
@@ -1073,7 +1073,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   height: 62px;
   border-radius: 50%;
   border: 1px solid rgba(100, 255, 218, 0.7);
-  background: rgba(10, 25, 47, 0.85);
+  background: rgba(0, 0, 0, 0.85);
   color: var(--accent);
   font-size: 22px;
   touch-action: none;
@@ -1119,18 +1119,18 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 3D photo visuals + full-bleed carousel (reference style) */
 .visual-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.zig-visual::before { z-index: 1; background-image: linear-gradient(to top, rgba(10,25,47,0.55), transparent 45%); background-size: auto; }
+.zig-visual::before { z-index: 1; background-image: linear-gradient(to top, rgba(0,0,0,0.55), transparent 45%); background-size: auto; }
 .visual-tag { z-index: 2; }
 .slide { align-items: flex-end; min-height: 460px; padding: 64px 84px 54px; }
 .slide-art { inset: 0; }
 .slide-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.slide::after { background: linear-gradient(to top, rgba(10,25,47,0.92) 8%, rgba(10,25,47,0.45) 45%, rgba(10,25,47,0.12) 75%); }
-.slide-body { text-shadow: 0 2px 18px rgba(2,12,27,0.9); }
+.slide::after { background: linear-gradient(to top, rgba(0,0,0,0.92) 8%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.12) 75%); }
+.slide-body { text-shadow: 0 2px 18px rgba(0,0,0,0.9); }
 @media (max-width: 768px) { .slide { padding: 48px 52px 44px; min-height: 420px; } }
 
 /* Software slides without photos (game slide keeps its image) */
 .slide:not(.slide--game) { align-items: center; }
-.slide:not(.slide--game)::after { background: radial-gradient(ellipse 70% 90% at 50% 110%, rgba(100,255,218,0.14), transparent 60%), linear-gradient(rgba(10,25,47,0.55), rgba(10,25,47,0.75)); }
+.slide:not(.slide--game)::after { background: radial-gradient(ellipse 70% 90% at 50% 110%, rgba(100,255,218,0.14), transparent 60%), linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)); }
 
 /* Game card image header */
 .card--game { overflow: hidden; }
