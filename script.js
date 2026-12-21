@@ -78,9 +78,12 @@
       dots = [];
       if (!img.complete || !img.naturalWidth) return;
 
-      var spacing = width < 380 ? 5.5 : 6;
-      var cols = Math.floor(width / spacing);
-      var rows = Math.floor(height / spacing);
+      // ASCII-art portrait like the reference: sparse glyph grid,
+      // '.' for the dark silhouette up to '#' on the brightest skin.
+      var spacingX = width < 380 ? 7.5 : 9;
+      var spacingY = width < 380 ? 11 : 13;
+      var cols = Math.floor(width / spacingX);
+      var rows = Math.floor(height / spacingY);
       var off = document.createElement("canvas");
       off.width = cols;
       off.height = rows;
@@ -109,22 +112,21 @@
           // Cut-out only: transparent (formerly white) background makes no dots.
           var alpha = data[idx * 4 + 3] / 255;
           if (alpha < 0.35) continue;
-          var v = Math.max(0, Math.min(1, (lum[idx] - 15) / 165));
-          var gx = lum[y * cols + Math.min(cols - 1, x + 1)] - lum[y * cols + Math.max(0, x - 1)];
-          var gy = lum[Math.min(rows - 1, y + 1) * cols + x] - lum[Math.max(0, y - 1) * cols + x];
-          var edge = Math.min(1, Math.sqrt(gx * gx + gy * gy) / 130);
-          // Uniform silhouette base (dark hair/shirt still read) + brightness
-          // detail so the face/sunglasses pop, like the reference.
-          var strength = Math.min(1, (0.26 + 0.74 * Math.pow(v, 0.9) + edge * 0.22) * alpha);
+          var v = Math.max(0, Math.min(1, (lum[idx] - 25) / 150));
+          var strength = Math.min(1, (0.12 + 0.88 * Math.pow(v, 1.2)) * alpha);
+          var glyph = strength < 0.30 ? "." : strength < 0.45 ? "-" :
+            strength < 0.60 ? "=" : strength < 0.74 ? "+" :
+            strength < 0.87 ? "*" : "#";
           dots.push({
-            x: x * spacing + spacing / 2,
-            y: y * spacing + spacing / 2,
+            x: x * spacingX + spacingX / 2,
+            y: y * spacingY + spacingY / 2,
+            glyph: glyph,
+            row: y,
             ox: 0,
             oy: 0,
             vx: 0,
             vy: 0,
-            r: 0.65 + 1.75 * Math.pow(strength, 1.25),
-            a: 0.16 + 0.84 * strength,
+            a: 0.28 + 0.72 * strength,
             phase: (x * 0.32 + y * 0.21)
           });
         }
@@ -133,11 +135,15 @@
 
     function draw(now) {
       ctx.clearRect(0, 0, width, height);
+      ctx.font = (width < 380 ? "10px" : "12px") + " ui-monospace, Menlo, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       var t = (now - startTime) / 1000;
       for (var i = 0; i < dots.length; i++) {
         var d = dots[i];
-        var waveX = reducedMotion ? 0 : Math.sin(t * 1.15 + d.phase) * 1.6;
-        var waveY = reducedMotion ? 0 : Math.cos(t * 0.95 + d.phase * 1.3) * 1.6;
+        // Wavy rows, like the reference portrait ripples.
+        var waveX = reducedMotion ? 0 : Math.sin(t * 1.1 + d.row * 0.55 + d.phase * 0.35) * 2.6;
+        var waveY = reducedMotion ? 0 : Math.cos(t * 0.9 + d.phase * 1.3) * 1.2;
         var px = d.x + waveX + d.ox;
         var py = d.y + waveY + d.oy;
         var dx = px - mouse.x;
@@ -157,10 +163,8 @@
         d.vy *= 0.82;
         d.ox += d.vx;
         d.oy += d.vy;
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(100, 255, 218," + Math.min(1, d.a + glow * 0.45).toFixed(3) + ")";
-        ctx.arc(px, py, d.r + glow * 1.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = "rgba(100, 255, 218," + Math.min(1, d.a + glow * 0.5).toFixed(3) + ")";
+        ctx.fillText(d.glyph, px, py);
       }
       if (running && !reducedMotion) rafId = window.requestAnimationFrame(draw);
     }
