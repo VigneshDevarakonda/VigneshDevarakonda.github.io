@@ -1170,14 +1170,10 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   --hairline:rgba(255,255,255,.28);
 }
 body{background:var(--bg);color:var(--body)}
+/* Gravitational cutting-mat grid (Cosmos ref 2072277272): warped lines on canvas */
+#gravGrid{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:block}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    linear-gradient(rgba(255,255,255,.20) 1px,transparent 1px) 0 0/100% 140px,
-    linear-gradient(90deg,rgba(255,255,255,.20) 1px,transparent 1px) 0 0/140px 100%,
-    linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px) 0 0/100% 28px,
-    linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px) 0 0/28px 100%,
-    radial-gradient(ellipse 90% 70% at 50% 0%,rgba(255,255,255,.07),transparent 60%),
-    var(--bg)}
+  background:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(255,255,255,.06),transparent 60%)}
 .nav{background:rgba(0,0,0,.92);border-bottom:1px solid var(--hairline)}
 .card{background:
     radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/22px 22px,
