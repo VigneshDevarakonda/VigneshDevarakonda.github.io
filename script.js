@@ -581,6 +581,21 @@
           }
         }
         return hero;
+      },
+      // While holding: reel the web in (hero rises) and pump tangentially
+      // in the steer direction, so a hanging pendulum never stalls.
+      assist: function (hero, web, dt, dir) {
+        if (!web) return hero;
+        web.len = Math.max(70, web.len - 150 * dt); // reel in
+        var dx = hero.x - web.ax, dy = hero.y - web.ay;
+        var dist = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+        var tx = -dy / dist, ty = dx / dist; // tangent
+        if (tx * dir < 0) { tx = -tx; ty = -ty; }
+        var speed = Math.sqrt(hero.vx * hero.vx + hero.vy * hero.vy);
+        var pump = speed < 160 ? 1500 : 750; // stronger when stalled
+        hero.vx += tx * pump * dt;
+        hero.vy += ty * pump * dt;
+        return hero;
       }
     };
     /*PHYSICS-END*/
@@ -589,12 +604,14 @@
     // Pure anchor choice: nearest usable anchor above the hero, aimed
     // toward the pointer side, with a small preference for photos and
     // headings so webs visibly stick to them. anchors: [{x,y,kind}]
-    function pickAnchor(anchors, hero, pointerX) {
+    function pickAnchor(anchors, hero, pointerX, exclude, dir) {
       var bestA = null;
       var bestScore = Infinity;
       for (var pass = 0; pass < 2 && !bestA; pass++) {
         for (var i = 0; i < anchors.length; i++) {
           var a = anchors[i];
+          if (exclude && a.el === exclude.el &&
+              Math.abs(a.x - exclude.x) < 4 && Math.abs(a.y - exclude.y) < 4) continue; // never re-shoot same anchor
           var dx = a.x - hero.x;
           var dy = a.y - hero.y;
           var dist = Math.sqrt(dx * dx + dy * dy);
@@ -604,6 +621,7 @@
           var s = dist;
           if (pointerX !== null && pointerX !== undefined) s += Math.abs(a.x - pointerX) * 0.5;
           else if ((dx > 0) === (hero.vx > 0)) s -= 55; // swing direction
+          if (dir && ((dx > 0) === (dir > 0))) s -= 70; // steer direction
           if (a.kind === "photo") s -= 38;
           else if (a.kind === "heading") s -= 26;
           else if (a.kind === "card") s -= 14;
@@ -652,6 +670,10 @@
     var standing = null; // platform the hero is standing on
     var startTime = 0;
     var lastCollect = 0;
+    var lastAnchor = null; // excluded on next shot
+    var stallTime = 0;
+    var lastShootTry = 0;
+    var lastTap = 0;
 
     try { best = parseInt(window.localStorage.getItem("webswing-site-best"), 10) || 0; } catch (e) { best = 0; }
 
@@ -771,6 +793,8 @@
       holding = false;
       over = false;
       standing = null;
+      lastAnchor = null;
+      stallTime = 0;
       splats = [];
       bonusGiven = [];
       sectionIdx = -1;
@@ -794,7 +818,10 @@
       var view = anchors.map(function (a) {
         return a.fixed ? { x: a.x, y: a.y + sy, kind: a.kind, el: a.el, fixed: true, vy: a.y, rect: a.rect } : a;
       });
-      var a = pickAnchor(view, hero, pointerX);
+      var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (!dir && pointerX !== null && pointerX !== undefined) dir = pointerX >= hero.x ? 1 : -1;
+      if (!dir) dir = hero.vx >= 0 ? 1 : -1;
+      var a = pickAnchor(view, hero, pointerX, lastAnchor, dir);
       if (!a) {
         flash = { text: "NO ANCHOR — STEER CLOSER", until: performance.now() + 800 };
         return;
@@ -805,6 +832,8 @@
         len: Math.max(90, Math.min(460, a.dist * 0.94))
       };
       standing = null;
+      stallTime = 0;
+      lastAnchor = { el: a.el, x: a.x, y: a.fixed ? a.vy : a.y };
       clearStuck();
       stuckEl = a.el;
       if (stuckEl) stuckEl.classList.add("webswing-stuck");
@@ -830,6 +859,15 @@
       }
       web = null;
       clearStuck();
+    }
+
+    function dropWeb() { // escape: let go and fall, even while standing
+      holding = false;
+      web = null;
+      clearStuck();
+      if (standing) { standing = null; hero.vy = 60; }
+      else if (hero) hero.vy = Math.max(hero.vy, 220);
+      stallTime = 0;
     }
 
     function setHold(on) {
@@ -868,6 +906,23 @@
     function update(dt, now) {
       if (web && web.fixed) web.ay = (window.scrollY || 0) + web.vy;
 
+      // Holding must always move: hop off elements / re-shoot if we
+      // landed or missed while the button stayed down (the About trap).
+      if (holding && standing) {
+        hero.vy = -320; hero.vx += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 160;
+        standing = null;
+        shootWeb();
+      } else if (holding && !web && !standing && now - lastShootTry > 180) {
+        lastShootTry = now;
+        shootWeb();
+      }
+      if (holding && web) {
+        var sdir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+        if (!sdir && pointerX !== null && pointerX !== undefined) sdir = pointerX >= hero.x ? 1 : -1;
+        if (!sdir) sdir = hero.vx >= 0 ? 1 : -1;
+        Physics.assist(hero, web, dt, sdir); // reel in + pump
+      }
+
       if (standing) {
         var target = (keys.right ? 230 : 0) - (keys.left ? 230 : 0);
         hero.vx += (target - hero.vx) * Math.min(1, dt * 10);
@@ -891,7 +946,7 @@
         var foot = hero.y + 30;
 
         // Land on top edges of cards / photos / headings.
-        if (hero.vy >= 0) {
+        if (hero.vy >= 0 && !holding) {
           var land = null;
           for (var j = 0; j < platforms.length; j++) {
             var p = platforms[j];
@@ -910,6 +965,17 @@
           }
         }
       }
+
+      // Anti-stuck: attached and barely moving >1s -> auto-release+boost.
+      if (web && Math.abs(hero.vx) < 35 && Math.abs(hero.vy) < 35) {
+        stallTime += dt;
+        if (stallTime > 1) {
+          var bdir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (hero.x < W / 2 ? 1 : -1);
+          web = null; clearStuck(); stallTime = 0;
+          hero.vx += bdir * 340; hero.vy = Math.min(hero.vy, -180);
+          flash = { text: "WEB RELEASED — SWING!", until: now + 800 };
+        }
+      } else stallTime = 0;
 
       // Keep the hero inside the page width.
       if (hero.x < 20) { hero.x = 20; hero.vx = Math.abs(hero.vx) * 0.45; }
@@ -1109,7 +1175,7 @@
           '<span class="webswing-best"></span>' +
           '<button type="button" class="webswing-close" aria-label="Close game">✕</button>' +
         '</div>' +
-        '<div class="webswing-hint">Hold click / Space / touch — webs stick to words, photos &amp; cards · release to fly · ← → steer · land on elements · reach the footer · Esc exits</div>' +
+        '<div class="webswing-hint">Hold click / Space / touch — webs stick to words, photos &amp; cards · release to fly · ← → steer · land on elements · ↓ drop · reach the footer · Esc exits</div>' +
         '<div class="webswing-over" hidden>' +
           '<h2 class="webswing-over-title">footer reached! 🕸</h2><p class="webswing-over-text"></p>' +
           '<button type="button" class="btn webswing-retry">swing again</button>' +
@@ -1138,6 +1204,9 @@
           try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         }
         if (over) { reset(); return; }
+        var nowTap = performance.now();
+        if (nowTap - lastTap < 320) { lastTap = 0; dropWeb(); return; } // double-tap drops
+        lastTap = nowTap;
         setHold(true);
       });
       canvas.addEventListener("pointermove", function (e) { pointerX = e.clientX; });
@@ -1205,7 +1274,8 @@
       if (key === "Escape") { stop(); return; }
       if (key === "ArrowLeft" || key === "a" || key === "A") { keys.left = true; event.preventDefault(); }
       else if (key === "ArrowRight" || key === "d" || key === "D") { keys.right = true; event.preventDefault(); }
-      else if (key === "ArrowDown" || key === "ArrowUp") { event.preventDefault(); if (key === "ArrowUp" && !event.repeat) { if (over) reset(); else setHold(true); } }
+      else if (key === "ArrowDown" || key === "s" || key === "S") { event.preventDefault(); if (!event.repeat && !over) dropWeb(); }
+      else if (key === "ArrowUp") { event.preventDefault(); if (!event.repeat) { if (over) reset(); else setHold(true); } }
       else if (key === " " || key === "w" || key === "W") {
         event.preventDefault();
         if (!event.repeat) {
