@@ -528,7 +528,7 @@
     }
   })();
 
-  /* ---------- Web-swing game mode ---------- */
+  /* ---------- Web-swing game mode: descend the actual site ---------- */
   (function gameMode() {
     var toggle = document.getElementById("gameToggle");
     var toggleLabel = document.getElementById("gameToggleLabel");
@@ -585,6 +585,35 @@
     };
     /*PHYSICS-END*/
 
+    /*ANCHOR-START*/
+    // Pure anchor choice: nearest usable anchor above the hero, aimed
+    // toward the pointer side, with a small preference for photos and
+    // headings so webs visibly stick to them. anchors: [{x,y,kind}]
+    function pickAnchor(anchors, hero, pointerX) {
+      var bestA = null;
+      var bestScore = Infinity;
+      for (var pass = 0; pass < 2 && !bestA; pass++) {
+        for (var i = 0; i < anchors.length; i++) {
+          var a = anchors[i];
+          var dx = a.x - hero.x;
+          var dy = a.y - hero.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 75 || dist > 640) continue;
+          if (pass === 0 && dy > -45) continue; // prefer well above
+          if (pass === 1 && dy > 60) continue;  // fallback: near / level
+          var s = dist;
+          if (pointerX !== null && pointerX !== undefined) s += Math.abs(a.x - pointerX) * 0.5;
+          else if ((dx > 0) === (hero.vx > 0)) s -= 55; // swing direction
+          if (a.kind === "photo") s -= 38;
+          else if (a.kind === "heading") s -= 26;
+          else if (a.kind === "card") s -= 14;
+          if (s < bestScore) { bestScore = s; bestA = a; bestA.dist = dist; }
+        }
+      }
+      return bestA;
+    }
+    /*ANCHOR-END*/
+
     var active = false;
     var over = false;
     var raf = null;
@@ -595,9 +624,9 @@
     var hudScore = null;
     var hudBest = null;
     var overPanel = null;
+    var overTitle = null;
     var overText = null;
     var toastTimer = null;
-    var prevOverflow = "";
 
     var W = 0; // logical viewport size
     var H = 0;
@@ -606,21 +635,25 @@
     var holding = false;
     var pointerX = null;
     var keys = { left: false, right: false };
-    var camY = 0;
-    var segments = [];
-    var nextSegY = 0;
+    var camY = 0; // == window.scrollY, world is document coordinates
+    var anchors = [];
+    var platforms = [];
+    var sections = [];
+    var sectionIdx = -1;
+    var docH = 0;
+    var footerTop = Infinity;
     var bonus = 0;
     var depth = 0;
     var best = 0;
     var flash = null; // {text, until}
-    var seed = 1234567;
+    var splats = []; // leftover web splats stuck on elements {x,y,until}
+    var stuckEl = null;
+    var bonusGiven = []; // elements already bonused this run
+    var standing = null; // platform the hero is standing on
+    var startTime = 0;
+    var lastCollect = 0;
 
-    try { best = parseInt(window.localStorage.getItem("webswing-best"), 10) || 0; } catch (e) { best = 0; }
-
-    function rand() {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    }
+    try { best = parseInt(window.localStorage.getItem("webswing-site-best"), 10) || 0; } catch (e) { best = 0; }
 
     function showToast(text) {
       if (!toast) return;
@@ -631,223 +664,333 @@
     }
 
     function score() { return Math.floor(depth / 50) + bonus; }
-
-    // City canyon: stacked building segments on both sides, gap in middle.
-    function makeSegment(y) {
-      var shrink = Math.min(70, Math.max(0, y) / 220); // gap narrows slowly
-      var minGap = Math.max(190, Math.min(W * 0.52, 330) - shrink);
-      var gap = minGap + rand() * Math.max(40, W * 0.16);
-      var maxSide = Math.max(30, (W - gap) / 2);
-      var leftW = Math.max(24, maxSide * (0.45 + rand() * 0.9));
-      var rightW = Math.max(24, Math.min(W - gap - leftW, maxSide * (0.45 + rand() * 0.9)));
-      if (leftW + rightW > W - minGap) rightW = Math.max(24, W - minGap - leftW);
-      return {
-        y: y, h: 190 + rand() * 90,
-        leftW: leftW, rightW: rightW,
-        seed: Math.floor(rand() * 1e9),
-        spikeL: y > 900 && rand() < 0.34,
-        spikeR: y > 900 && rand() < 0.34,
-        nearL: false, nearR: false
-      };
+    function depthPct() {
+      if (!docH) return 0;
+      return Math.max(0, Math.min(100, Math.round((depth / Math.max(1, footerTop)) * 100)));
     }
 
-    function ensureSegments() {
-      while (nextSegY < camY + H + 500) {
-        var seg = makeSegment(nextSegY);
-        segments.push(seg);
-        nextSegY += seg.h;
-      }
-      while (segments.length && segments[0].y + segments[0].h < camY - 400) segments.shift();
+    function kindOf(el) {
+      var tag = el.tagName.toLowerCase();
+      if (tag === "img" || el.classList.contains("zig-visual") ||
+          el.classList.contains("portrait-wrap") || el.classList.contains("hero-portrait")) return "photo";
+      if (tag === "h1" || tag === "h2" || tag === "h3") return "heading";
+      if (el.classList.contains("card")) return "card";
+      if (el.closest(".nav")) return "nav";
+      if (tag === "a" || tag === "button" || el.classList.contains("btn") || el.classList.contains("tab")) return "link";
+      return "word";
+    }
+
+    // Collect anchor points + landing platforms from the real page.
+    // World coordinates are document coordinates (rect + scrollY);
+    // fixed-nav anchors keep viewport coords and are re-based per frame.
+    function collectAnchors() {
+      lastCollect = performance.now();
+      var sy = window.scrollY || window.pageYOffset || 0;
+      docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      var footer = document.querySelector(".footer");
+      footerTop = footer ? footer.getBoundingClientRect().top + sy : docH - 200;
+
+      sections = [];
+      [["home", "hero"], ["about", "about me"], ["experience", "experience"],
+       ["software", "live apps"], ["vision", "computer vision"]].forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (el) sections.push({ top: el.getBoundingClientRect().top + sy, name: pair[1] });
+      });
+      sections.push({ top: footerTop, name: "the footer" });
+
+      anchors = [];
+      platforms = [];
+      var els = document.querySelectorAll(
+        "h1,h2,h3,p,li,img,.card,.zig-visual,.portrait-wrap,.hero-portrait," +
+        ".tab,.btn,.visual-tag,.eyebrow,.specs,.dates,.brand,.nav-links a," +
+        ".nav-socials a,.footer-socials a,.scroll-hint,.view-all"
+      );
+      els.forEach(function (el) {
+        if (el.id === "heroSource") return;
+        if (el.closest(".game-ui,.game-modal-backdrop,.game-toast,.game-touch,.webswing-overlay,.cursor-cross")) return;
+        var rect = el.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 8) return;
+        var style = window.getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") return;
+        var kind = kindOf(el);
+        var fixed = !!el.closest(".nav");
+        var left = rect.left;
+        var top = fixed ? rect.top : rect.top + sy;
+        var right = rect.right;
+        var bottom = fixed ? rect.bottom : rect.bottom + sy;
+
+        function add(x, y) {
+          anchors.push({ x: x, y: y, kind: kind, el: el, fixed: fixed,
+                         rect: { left: left, top: top, right: right, bottom: bottom } });
+        }
+        // Points along the top edge + corners: webs stick to edges/words.
+        var fracs = rect.width > 260 ? [0, 0.25, 0.5, 0.75, 1] :
+                    rect.width > 110 ? [0, 0.5, 1] : [0.5];
+        fracs.forEach(function (f) { add(left + rect.width * f, top + 2); });
+        add(left + 2, bottom - 2);
+        add(right - 2, bottom - 2);
+        if (kind === "photo") add(left + rect.width / 2, top + rect.height / 2);
+
+        // Text: anchor points on each rendered line, so webs stick to
+        // actual words, not just the paragraph box.
+        var tag = el.tagName.toLowerCase();
+        if (!fixed && (tag === "p" || tag === "li" || tag === "h1" || tag === "h2" || tag === "h3")) {
+          try {
+            var range = document.createRange();
+            range.selectNodeContents(el);
+            var lines = range.getClientRects();
+            for (var i = 0; i < Math.min(lines.length, 14); i++) {
+              var lr = lines[i];
+              if (lr.width < 24 || lr.height < 6) continue;
+              add(lr.left + 4, lr.top + sy + 2);
+              add(lr.left + lr.width / 2, lr.top + sy + 2);
+              add(lr.right - 4, lr.top + sy + 2);
+            }
+          } catch (e) { /* box anchors above still apply */ }
+        }
+
+        // Landing platforms: top edges of cards, photos and headings.
+        if (!fixed && rect.width > 60 &&
+            (kind === "card" || kind === "photo" || kind === "heading")) {
+          platforms.push({ left: left, right: right, top: top, el: el, kind: kind });
+        }
+      });
+    }
+
+    function clearStuck() {
+      if (stuckEl) stuckEl.classList.remove("webswing-stuck");
+      stuckEl = null;
     }
 
     function reset() {
-      seed = 1234567 + Math.floor(Math.random() * 100000);
-      segments = [];
-      nextSegY = -260;
+      window.scrollTo(0, 0);
       camY = 0;
       bonus = 0;
       depth = 0;
       web = null;
       holding = false;
       over = false;
-      hero = { x: W / 2, y: 120, vx: 130, vy: 40, r: 15 };
-      ensureSegments();
-      // Guarantee a clear spawn gap.
-      segments.forEach(function (s) {
-        if (s.y < 420) { s.leftW = Math.min(s.leftW, W * 0.16); s.rightW = Math.min(s.rightW, W * 0.16); s.spikeL = s.spikeR = false; }
-      });
+      standing = null;
+      splats = [];
+      bonusGiven = [];
+      sectionIdx = -1;
+      clearStuck();
+      collectAnchors();
+      hero = { x: Math.max(70, W * 0.42), y: 170, vx: 150, vy: 30, r: 15 };
+      startTime = performance.now();
       if (overPanel) overPanel.hidden = true;
       updateHud();
     }
 
     function updateHud() {
-      if (hudScore) hudScore.textContent = "SCORE " + score();
+      if (hudScore) hudScore.textContent = "DEPTH " + depthPct() + "% · SCORE " + score();
       if (hudBest) hudBest.textContent = "BEST " + Math.max(best, score());
-    }
-
-    function anchors() {
-      var list = [];
-      segments.forEach(function (s) {
-        list.push({ x: s.leftW, y: s.y + 6 });
-        list.push({ x: W - s.rightW, y: s.y + 6 });
-        list.push({ x: s.leftW, y: s.y + s.h - 6 });
-        list.push({ x: W - s.rightW, y: s.y + s.h - 6 });
-      });
-      return list;
     }
 
     function shootWeb() {
       if (!hero || over) return;
-      var bestA = null;
-      var bestScore = Infinity;
-      anchors().forEach(function (a) {
-        var dx = a.x - hero.x;
-        var dy = a.y - hero.y;
-        var dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < 70 || dist > 560) return;
-        if (dy > -30) return; // anchor must be above the hero
-        var s = dist;
-        if (pointerX !== null) s += Math.abs(a.x - pointerX) * 0.55; // aim toward pointer side
-        else if ((dx > 0) === (hero.vx > 0)) s -= 60; // prefer swing direction
-        if (s < bestScore) { bestScore = s; bestA = { x: a.x, y: a.y, dist: dist }; }
+      // Re-base fixed (nav) anchors into current document coordinates.
+      var sy = window.scrollY || 0;
+      var view = anchors.map(function (a) {
+        return a.fixed ? { x: a.x, y: a.y + sy, kind: a.kind, el: a.el, fixed: true, vy: a.y, rect: a.rect } : a;
       });
-      if (bestA) {
-        web = {
-          ax: bestA.x, ay: bestA.y,
-          len: Math.max(95, Math.min(430, bestA.dist * 0.94))
-        };
+      var a = pickAnchor(view, hero, pointerX);
+      if (!a) {
+        flash = { text: "NO ANCHOR — STEER CLOSER", until: performance.now() + 800 };
+        return;
+      }
+      web = {
+        ax: a.x, ay: a.y, vy: a.fixed ? a.vy : null, fixed: !!a.fixed,
+        el: a.el, kind: a.kind, rect: a.rect,
+        len: Math.max(90, Math.min(460, a.dist * 0.94))
+      };
+      standing = null;
+      clearStuck();
+      stuckEl = a.el;
+      if (stuckEl) stuckEl.classList.add("webswing-stuck");
+      splats.push({ x: a.x, y: a.y, fixed: web.fixed, vy: web.vy, until: performance.now() + 2600 });
+      if (bonusGiven.indexOf(a.el) === -1) {
+        bonusGiven.push(a.el);
+        var pts = a.kind === "photo" ? 25 : a.kind === "heading" ? 15 :
+                  a.kind === "card" ? 10 : a.kind === "nav" ? 10 : 0;
+        if (pts) {
+          bonus += pts;
+          flash = {
+            text: "STUCK TO " + (a.kind === "photo" ? "PHOTO" : a.kind.toUpperCase()) + " +" + pts,
+            until: performance.now() + 1000
+          };
+        }
       }
     }
 
     function releaseWeb() {
       if (web && hero) {
-        // Small launch boost along current motion on release.
-        hero.vx *= 1.04;
+        hero.vx *= 1.04; // small launch boost on release
         hero.vy *= 1.02;
       }
       web = null;
+      clearStuck();
     }
 
     function setHold(on) {
       if (!active || over) return;
-      if (on && !holding) { holding = true; shootWeb(); }
-      else if (!on && holding) { holding = false; releaseWeb(); }
+      if (on && !holding) {
+        holding = true;
+        if (standing) { hero.vy = -270; standing = null; } // hop off the element
+        shootWeb();
+      } else if (!on && holding) {
+        holding = false;
+        releaseWeb();
+      }
     }
 
-    function circleRect(cx, cy, r, rx, ry, rw, rh) {
-      var nx = Math.max(rx, Math.min(cx, rx + rw));
-      var ny = Math.max(ry, Math.min(cy, ry + rh));
-      var dx = cx - nx;
-      var dy = cy - ny;
-      return dx * dx + dy * dy < r * r;
-    }
-
-    function gameOver(reason) {
+    function win() {
       over = true;
       holding = false;
       web = null;
+      clearStuck();
+      depth = Math.max(depth, footerTop);
       var s = score();
       if (s > best) {
         best = s;
-        try { window.localStorage.setItem("webswing-best", String(best)); } catch (e) {}
+        try { window.localStorage.setItem("webswing-site-best", String(best)); } catch (e) {}
       }
+      var secs = ((performance.now() - startTime) / 1000).toFixed(1);
       updateHud();
+      if (overTitle) overTitle.textContent = "footer reached! 🕸";
       if (overText) {
-        overText.textContent = reason + " You descended " + Math.floor(depth / 50) +
-          "m" + (bonus ? " with +" + bonus + " near-miss bonus" : "") +
-          ". Score " + s + " · Best " + best + ".";
+        overText.textContent = "You swung the whole site — hero to footer in " + secs +
+          "s. Score " + s + " · Best " + best + ".";
       }
       if (overPanel) overPanel.hidden = false;
     }
 
-    function update(dt) {
-      // Air control.
-      if (keys.left) hero.vx -= 620 * dt;
-      if (keys.right) hero.vx += 620 * dt;
-      hero.vx *= Math.pow(web ? 0.999 : 0.995, dt * 60);
-      hero.vx = Math.max(-780, Math.min(780, hero.vx));
-      hero.vy = Math.min(980, hero.vy);
+    function update(dt, now) {
+      if (web && web.fixed) web.ay = (window.scrollY || 0) + web.vy;
 
-      // Sub-step for stable rope physics at high speed.
-      var steps = 3;
-      for (var i = 0; i < steps; i++) Physics.step(hero, web, dt / steps);
-
-      depth = Math.max(depth, hero.y - 120);
-      camY = Math.max(camY, hero.y - H * 0.38);
-      ensureSegments();
-
-      // Collisions + near misses.
-      for (var j = 0; j < segments.length; j++) {
-        var s = segments[j];
-        if (hero.y + hero.r < s.y || hero.y - hero.r > s.y + s.h) continue;
-        var hitL = circleRect(hero.x, hero.y, hero.r - 2, -40, s.y, s.leftW + 40, s.h);
-        var hitR = circleRect(hero.x, hero.y, hero.r - 2, W - s.rightW, s.y, s.rightW + 40, s.h);
-        var spikeHit =
-          (s.spikeL && hero.x - hero.r < s.leftW + 16 && hero.y > s.y + s.h * 0.35 && hero.y < s.y + s.h * 0.75) ||
-          (s.spikeR && hero.x + hero.r > W - s.rightW - 16 && hero.y > s.y + s.h * 0.35 && hero.y < s.y + s.h * 0.75);
-        if (spikeHit) { gameOver("Spiked!"); return; }
-        if (hitL || hitR) { gameOver("Splat — building wins."); return; }
-        if (!s.nearL && hero.x - hero.r > s.leftW && hero.x - hero.r < s.leftW + 30 && Math.abs(hero.vx) > 160) {
-          s.nearL = true; bonus += 25; flash = { text: "NEAR MISS +25", until: performance.now() + 900 };
+      if (standing) {
+        var target = (keys.right ? 230 : 0) - (keys.left ? 230 : 0);
+        hero.vx += (target - hero.vx) * Math.min(1, dt * 10);
+        hero.x += hero.vx * dt;
+        hero.y = standing.top - 30;
+        hero.vy = 0;
+        if (hero.x < standing.left + 2 || hero.x > standing.right - 2) {
+          standing = null; // walked off the edge
+          hero.vy = 10;
         }
-        if (!s.nearR && hero.x + hero.r < W - s.rightW && hero.x + hero.r > W - s.rightW - 30 && Math.abs(hero.vx) > 160) {
-          s.nearR = true; bonus += 25; flash = { text: "NEAR MISS +25", until: performance.now() + 900 };
+      } else {
+        if (keys.left) hero.vx -= 620 * dt;
+        if (keys.right) hero.vx += 620 * dt;
+        hero.vx *= Math.pow(web ? 0.999 : 0.995, dt * 60);
+        hero.vx = Math.max(-800, Math.min(800, hero.vx));
+        hero.vy = Math.min(1050, hero.vy);
+
+        var prevFoot = hero.y + 30;
+        var steps = 3;
+        for (var i = 0; i < steps; i++) Physics.step(hero, web, dt / steps);
+        var foot = hero.y + 30;
+
+        // Land on top edges of cards / photos / headings.
+        if (hero.vy >= 0) {
+          var land = null;
+          for (var j = 0; j < platforms.length; j++) {
+            var p = platforms[j];
+            if (hero.x < p.left + 4 || hero.x > p.right - 4) continue;
+            if (prevFoot <= p.top + 6 && foot >= p.top) {
+              if (!land || p.top < land.top) land = p;
+            }
+          }
+          if (land) {
+            standing = land;
+            hero.y = land.top - 30;
+            hero.vy = 0;
+            hero.vx *= 0.4;
+            if (web) { web = null; clearStuck(); }
+            flash = { text: "LANDED ON " + land.kind.toUpperCase(), until: now + 800 };
+          }
         }
       }
-      if (hero.y - camY > H + 80) gameOver("Lost in the canyon.");
+
+      // Keep the hero inside the page width.
+      if (hero.x < 20) { hero.x = 20; hero.vx = Math.abs(hero.vx) * 0.45; }
+      if (hero.x > W - 20) { hero.x = W - 20; hero.vx = -Math.abs(hero.vx) * 0.45; }
+      if (hero.y < 84) { hero.y = 84; hero.vy = Math.max(hero.vy, 0); }
+
+      depth = Math.max(depth, hero.y);
+
+      // Camera = page scroll, following the hero down the site.
+      var maxScroll = Math.max(0, docH - H);
+      var targetY = Math.max(0, Math.min(maxScroll, hero.y - H * 0.42));
+      camY += (targetY - camY) * Math.min(1, dt * 6);
+      if (hero.y - camY > H * 0.8) camY = hero.y - H * 0.8;
+      if (hero.y - camY < H * 0.14) camY = Math.max(0, hero.y - H * 0.14);
+      camY = Math.max(0, Math.min(maxScroll, camY));
+      window.scrollTo(0, Math.round(camY));
+      camY = window.scrollY || camY;
+
+      // Section announcements as he descends the page.
+      var idx = -1;
+      for (var s2 = 0; s2 < sections.length; s2++) {
+        if (hero.y >= sections[s2].top - 40) idx = s2;
+      }
+      if (idx !== sectionIdx && idx > 0) {
+        flash = { text: "— " + sections[idx].name + " —", until: now + 1100 };
+      }
+      sectionIdx = idx;
+
+      splats = splats.filter(function (sp) { return now < sp.until; });
+      if (now - lastCollect > 2500 && !web) collectAnchors();
+
+      if (hero.y >= footerTop + 30 || hero.y > docH + 120) { win(); return; }
       updateHud();
     }
 
-    function drawBuilding(x, y, w, h, segSeed, flip) {
-      ctx.fillStyle = "#101013";
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-      // Deterministic lit windows.
-      var s = segSeed + (flip ? 7919 : 104729);
-      function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
-      for (var wy = y + 16; wy < y + h - 14; wy += 30) {
-        for (var wx = x + 12; wx < x + w - 14; wx += 26) {
-          var lit = rnd();
-          ctx.fillStyle = lit > 0.62 ? "rgba(255,233,168,0.85)" : "rgba(255,255,255,0.10)";
-          ctx.fillRect(wx, wy, 11, 15);
-        }
-      }
-    }
-
-    function drawSpikes(x, y, h, dir) {
-      ctx.fillStyle = "#e8e8ee";
-      var n = 5;
-      for (var i = 0; i < n; i++) {
-        var ty = y + (h / n) * i;
+    function drawSplat(x, y, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      for (var i = 0; i < 8; i++) {
+        var ang = (i / 8) * Math.PI * 2 + 0.4;
+        var r = i % 2 ? 7 : 11;
         ctx.beginPath();
-        ctx.moveTo(x, ty);
-        ctx.lineTo(x + dir * 18, ty + h / n / 2);
-        ctx.lineTo(x, ty + h / n);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * r, y + Math.sin(ang) * r);
+        ctx.stroke();
       }
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
     function drawHero(now) {
-      var angle = Math.atan2(hero.vy, hero.vx) + Math.PI / 2;
-      if (web) angle = Math.atan2(hero.y - web.ay, hero.x - web.ax) + Math.PI / 2;
+      var angle;
+      if (standing) angle = Math.max(-0.18, Math.min(0.18, hero.vx / 900));
+      else if (web) angle = Math.atan2(hero.y - web.ay, hero.x - web.ax) + Math.PI / 2;
+      else angle = Math.atan2(hero.vy, hero.vx) + Math.PI / 2;
       angle = Math.max(-1.15, Math.min(1.15, angle * 0.72));
       ctx.save();
       ctx.translate(hero.x, hero.y - camY);
       ctx.rotate(angle);
       ctx.lineCap = "round";
-      // Legs (blue), bent in a swing pose.
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = 8;
+      // Legs (blue), bent in a swing pose; straighter when standing.
       ctx.strokeStyle = "#2456c8";
       ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-13, 22); ctx.lineTo(-7, 34); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(14, 20); ctx.lineTo(20, 30); ctx.stroke();
+      if (standing) {
+        ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-6, 30); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(7, 30); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(-3, 8); ctx.lineTo(-13, 22); ctx.lineTo(-7, 34); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(4, 8); ctx.lineTo(14, 20); ctx.lineTo(20, 30); ctx.stroke();
+      }
       // Boots (red).
       ctx.strokeStyle = "#d92332";
       ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(-7, 34); ctx.lineTo(-3, 38); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(20, 30); ctx.lineTo(25, 33); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(standing ? -6 : -7, standing ? 30 : 34); ctx.lineTo(-2, 37); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(standing ? 7 : 20, standing ? 30 : 30); ctx.lineTo(standing ? 12 : 25, 33); ctx.stroke();
       // Torso (red).
       ctx.fillStyle = "#d92332";
       ctx.beginPath();
@@ -858,6 +1001,7 @@
       ctx.lineWidth = 7;
       ctx.beginPath();
       if (web) { ctx.moveTo(6, -8); ctx.lineTo(16, -26); }
+      else if (standing) { ctx.moveTo(6, -8); ctx.lineTo(15, 6); }
       else { ctx.moveTo(6, -8); ctx.lineTo(22, -2 + Math.sin(now / 160) * 3); }
       ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-20, 2); ctx.stroke();
@@ -872,67 +1016,63 @@
       ctx.restore();
     }
 
+    function pill(x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+      ctx.fill();
+    }
+
     function draw(now) {
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, W, H);
-      // Parallax skyline + stars.
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      for (var i = 0; i < 70; i++) {
-        var sx = (i * 173) % Math.max(1, W);
-        var sy = ((i * 311) - camY * 0.25) % Math.max(1, H);
-        if (sy < 0) sy += H;
-        ctx.fillRect(sx, sy, 2, 2);
-      }
-      ctx.fillStyle = "#0a0a0d";
-      for (var b = 0; b < 9; b++) {
-        var bw = W / 7;
-        var bx = b * bw - ((camY * 0.45) % bw) * 0.2;
-        var bh = 180 + ((b * 137) % 260);
-        var by = H - bh + ((camY * 0.45 + b * 90) % 140) - 70;
-        ctx.fillRect(bx, by, bw - 14, bh + 160);
-      }
-      // Buildings.
-      segments.forEach(function (s) {
-        var y = s.y - camY;
-        if (y > H + 60 || y + s.h < -60) return;
-        drawBuilding(0, y, s.leftW, s.h, s.seed, false);
-        drawBuilding(W - s.rightW, y, s.rightW, s.h, s.seed, true);
-        if (s.spikeL) drawSpikes(s.leftW, y + s.h * 0.35, s.h * 0.4, 1);
-        if (s.spikeR) drawSpikes(W - s.rightW, y + s.h * 0.35, s.h * 0.4, -1);
-        // Anchor bolts on inner corners.
-        ctx.fillStyle = "#64ffda";
-        ctx.beginPath(); ctx.arc(s.leftW, y + 6, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(W - s.rightW, y + 6, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.clearRect(0, 0, W, H); // transparent: the real page shows through
+      camY = window.scrollY || camY;
+
+      // Leftover splats stuck on words/photos.
+      splats.forEach(function (sp) {
+        var y = (sp.fixed ? (window.scrollY || 0) + sp.vy : sp.y) - camY;
+        if (y < -30 || y > H + 30) return;
+        drawSplat(sp.x, y, Math.max(0, Math.min(0.9, (sp.until - now) / 1400)));
       });
-      // Web line.
+
+      // Web line to the stuck element, with a little sag when slack.
       if (web) {
+        var ay = web.ay - camY;
+        var dist = Math.sqrt(Math.pow(hero.x - web.ax, 2) + Math.pow(hero.y - web.ay, 2));
+        var sag = Math.max(0, (web.len - dist)) * 0.35;
         ctx.strokeStyle = "rgba(255,255,255,0.95)";
         ctx.lineWidth = 2;
-        ctx.shadowColor = "rgba(255,255,255,0.7)";
-        ctx.shadowBlur = 6;
+        ctx.shadowColor = "rgba(0,0,0,0.8)";
+        ctx.shadowBlur = 5;
         ctx.beginPath();
-        ctx.moveTo(web.ax, web.ay - camY);
-        ctx.lineTo(hero.x, hero.y - camY);
+        ctx.moveTo(web.ax, ay);
+        ctx.quadraticCurveTo((web.ax + hero.x) / 2, (ay + hero.y - camY) / 2 + sag,
+                             hero.x, hero.y - camY);
         ctx.stroke();
         ctx.shadowBlur = 0;
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(web.ax, web.ay - camY, 5, 0, Math.PI * 2); ctx.fill();
+        drawSplat(web.ax, ay, 1);
       }
+
       drawHero(now);
+
       if (flash && now < flash.until) {
+        ctx.font = "700 21px monospace";
+        ctx.textAlign = "center";
+        var tw = ctx.measureText(flash.text).width;
+        ctx.fillStyle = "rgba(0,0,0,0.78)";
+        pill(W / 2 - tw / 2 - 16, 118, tw + 32, 38, 19);
         ctx.fillStyle = "#64ffda";
-        ctx.font = "700 22px monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(flash.text, W / 2, 96);
+        ctx.fillText(flash.text, W / 2, 144);
       }
-      if (!over && depth < 260 && !web) {
-        ctx.fillStyle = "rgba(255,255,255,0.92)";
-        ctx.font = "700 24px monospace";
+      if (!over && depth < 420 && !web && !standing) {
         ctx.textAlign = "center";
-        ctx.fillText("HOLD TO SHOOT A WEB", W / 2, H * 0.62);
-        ctx.font = "16px monospace";
-        ctx.fillStyle = "rgba(255,255,255,0.65)";
-        ctx.fillText("release to fly · don't kiss the buildings", W / 2, H * 0.62 + 30);
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        pill(Math.max(10, W / 2 - 215), H * 0.6, Math.min(430, W - 20), 74, 16);
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.font = "700 23px monospace";
+        ctx.fillText("HOLD TO STICK A WEB", W / 2, H * 0.6 + 32);
+        ctx.font = "15px monospace";
+        ctx.fillStyle = "rgba(255,255,255,0.7)";
+        ctx.fillText("webs stick to words, photos & cards — reach the footer", W / 2, H * 0.6 + 56);
       }
     }
 
@@ -941,13 +1081,13 @@
       raf = window.requestAnimationFrame(frame);
       var dt = Math.min(0.033, Math.max(0.001, (now - (lastTime || now)) / 1000));
       lastTime = now;
-      if (!over) update(dt);
+      if (!over) update(dt, now);
       draw(now);
     }
 
     function sizeCanvas() {
       var dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = window.innerWidth;
+      W = document.documentElement.clientWidth || window.innerWidth;
       H = window.innerHeight;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
@@ -960,18 +1100,18 @@
       overlay = document.createElement("div");
       overlay.className = "webswing-overlay";
       overlay.setAttribute("role", "dialog");
-      overlay.setAttribute("aria-label", "Web-swing game");
+      overlay.setAttribute("aria-label", "Web-swing game over this page");
       overlay.innerHTML =
         '<canvas class="webswing-canvas"></canvas>' +
         '<div class="webswing-hud">' +
-          '<span class="webswing-title">WEB-SWING MODE</span>' +
+          '<span class="webswing-title">WEB-SWING · THE SITE</span>' +
           '<span class="webswing-score"></span>' +
           '<span class="webswing-best"></span>' +
           '<button type="button" class="webswing-close" aria-label="Close game">✕</button>' +
         '</div>' +
-        '<div class="webswing-hint">Hold click / Space / touch to shoot a web · release to fly · ← → steer · Esc closes</div>' +
+        '<div class="webswing-hint">Hold click / Space / touch — webs stick to words, photos &amp; cards · release to fly · ← → steer · land on elements · reach the footer · Esc exits</div>' +
         '<div class="webswing-over" hidden>' +
-          '<h2>wiped out!</h2><p class="webswing-over-text"></p>' +
+          '<h2 class="webswing-over-title">footer reached! 🕸</h2><p class="webswing-over-text"></p>' +
           '<button type="button" class="btn webswing-retry">swing again</button>' +
           '<p class="webswing-over-hint">or press <kbd>space</kbd></p>' +
         '</div>';
@@ -981,6 +1121,7 @@
       hudScore = overlay.querySelector(".webswing-score");
       hudBest = overlay.querySelector(".webswing-best");
       overPanel = overlay.querySelector(".webswing-over");
+      overTitle = overlay.querySelector(".webswing-over-title");
       overText = overlay.querySelector(".webswing-over-text");
       overlay.querySelector(".webswing-close").addEventListener("click", function (e) {
         e.stopPropagation();
@@ -993,7 +1134,9 @@
       canvas.addEventListener("pointerdown", function (e) {
         e.preventDefault();
         pointerX = e.clientX;
-        canvas.setPointerCapture && e.pointerId !== undefined && canvas.setPointerCapture(e.pointerId);
+        if (canvas.setPointerCapture && e.pointerId !== undefined) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
         if (over) { reset(); return; }
         setHold(true);
       });
@@ -1002,22 +1145,31 @@
       canvas.addEventListener("pointerup", up);
       canvas.addEventListener("pointercancel", up);
       canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      // The page must not scroll on its own while playing; the game
+      // scrolls it to follow the hero.
+      overlay.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
+      overlay.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
     }
 
     function start() {
       active = true;
+      document.documentElement.classList.add("webswing-on"); // reveals all sections, instant scroll
       buildOverlay();
       sizeCanvas();
       reset();
-      prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
       toggle.setAttribute("aria-pressed", "true");
       if (toggleLabel) toggleLabel.textContent = "EXIT GAME";
       if (counter) counter.hidden = true;
       if (touch) touch.hidden = false;
       lastTime = 0;
       raf = window.requestAnimationFrame(frame);
-      showToast("Web-swing mode — hold to shoot a web, release to fly!");
+      showToast("Swing down the site — stick webs to words & photos, reach the footer!");
+      // Lazy photos loading mid-run can shift the page: re-collect anchors.
+      document.querySelectorAll("img").forEach(function (img) {
+        if (img.dataset.wsBound) return;
+        img.dataset.wsBound = "1";
+        img.addEventListener("load", function () { if (active && !web) collectAnchors(); });
+      });
     }
 
     function stop() {
@@ -1025,14 +1177,16 @@
       over = false;
       holding = false;
       web = null;
+      standing = null;
       keys = { left: false, right: false };
+      clearStuck();
       if (raf) window.cancelAnimationFrame(raf);
       raf = null;
       if (overlay) overlay.remove();
       overlay = null;
       canvas = null;
       ctx = null;
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.classList.remove("webswing-on");
       toggle.setAttribute("aria-pressed", "false");
       if (toggleLabel) toggleLabel.textContent = "GAME MODE";
       if (counter) counter.hidden = true;
@@ -1051,7 +1205,8 @@
       if (key === "Escape") { stop(); return; }
       if (key === "ArrowLeft" || key === "a" || key === "A") { keys.left = true; event.preventDefault(); }
       else if (key === "ArrowRight" || key === "d" || key === "D") { keys.right = true; event.preventDefault(); }
-      else if (key === " " || key === "ArrowUp" || key === "w" || key === "W") {
+      else if (key === "ArrowDown" || key === "ArrowUp") { event.preventDefault(); if (key === "ArrowUp" && !event.repeat) { if (over) reset(); else setHold(true); } }
+      else if (key === " " || key === "w" || key === "W") {
         event.preventDefault();
         if (!event.repeat) {
           if (over) reset();
@@ -1092,7 +1247,7 @@
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(function () {
         sizeCanvas();
-        ensureSegments();
+        collectAnchors();
       }, 160);
     });
   })();
