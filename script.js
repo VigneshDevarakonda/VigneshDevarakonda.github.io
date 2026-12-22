@@ -935,3 +935,26 @@
     });
   })();
 })();
+
+/* Project card 3D tilt (mouse-follow, subtle) */
+(function(){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(window.matchMedia("(hover: none)").matches) return;
+  document.querySelectorAll(".card-grid .card").forEach(function(card){
+    var raf=null;
+    card.addEventListener("pointermove",function(e){
+      var r=card.getBoundingClientRect();
+      var x=(e.clientX-r.left)/r.width-0.5, y=(e.clientY-r.top)/r.height-0.5;
+      if(raf) cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(function(){
+        card.style.transition="transform .08s ease-out";
+        card.style.transform="translateY(-8px) rotateX("+(-y*9).toFixed(2)+"deg) rotateY("+(x*11).toFixed(2)+"deg)";
+      });
+    });
+    card.addEventListener("pointerleave",function(){
+      if(raf) cancelAnimationFrame(raf);
+      card.style.transition="transform .45s ease";
+      card.style.transform="";
+    });
+  });
+})();
