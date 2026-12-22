@@ -100,13 +100,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <button class="act" id="vg-gen">Generate</button>
 <div class="out" id="vg-out">Train first, then generate.</div></div></section>
 
-<section class="panel" id="p-rag"><h2>RAG from Scratch</h2>
-<p class="dim">Hand-built chunking + TF-IDF + cosine retrieval. Edit the docs, index them, ask — answers cite sources and refuse out-of-corpus questions.</p>
-<textarea id="rag-docs"></textarea>
-<button class="act" id="rag-index">Index documents</button><span class="dim" id="rag-meta"></span>
-<input id="rag-q" value="Why does RAG reduce hallucination?">
-<button class="act" id="rag-ask">Ask</button>
-<div class="out" id="rag-out"></div></section>
+
 
 <section class="panel" id="p-duck">
 <div class="duck-head"><div class="duck-ava">🦆</div>
@@ -142,12 +136,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <button class="act" id="mcp-call">tools/call</button>
 <div class="out" id="mcp-out">Send a request.</div></section>
 
-<section class="panel" id="p-evals"><h2>RAG Evals — 50 Questions</h2>
-<p class="dim">The project most people skip: numbers. Run 50 questions over bundled docs and score retrieval, citations and refusals.</p>
-<label>Top-k <span id="ev-kv">3</span></label><input type="range" id="ev-k" min="1" max="5" step="1" value="3" style="max-width:260px">
-<label>Refusal threshold <span id="ev-tv">0.08</span></label><input type="range" id="ev-t" min="0" max="0.4" step="0.02" value="0.08" style="max-width:260px">
-<br><button class="act" id="ev-run">Run 50-question eval</button>
-<div id="ev-stats"></div><div class="out" id="ev-out">Not run yet.</div></section>
+
 
 <section class="panel" id="p-rocket"><div class="rocket">
 <div class="big">🚀</div><h2>Rocket Lander RL</h2>
@@ -176,7 +165,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const APPS=[["vgpt","Vgpt"],["rag","RAG from Scratch"],["duck","Duck Ai"],["mcp","MCP Server"],["evals","RAG Evals"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
+const APPS=[["vgpt","Vgpt"],["duck","Duck Ai"],["mcp","MCP Server"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
 APPS.forEach(([id,name],i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" on":"");b.textContent=name;
 b.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");};
@@ -278,25 +267,6 @@ $("vg-gen").onclick=()=>{if(!VG.trained){$("vg-out").textContent="Train first br
   let r=Math.random()*sum,pick=0;for(let v=0;v<VG.V;v++){r-=ex[v];if(r<=0){pick=v;break;}}
   out+=VG.chars[pick];}
  $("vg-out").textContent=out;};
-
-/* ---------- RAG from Scratch ---------- */
-const RAG_SAMPLE=`# retrieval-augmented-generation
-Retrieval augmented generation grounds a language model in retrieved documents. RAG reduces hallucination because the model answers from evidence instead of memory, and citations let readers verify every claim. Chunking splits documents into passages small enough to retrieve precisely.
-# embeddings-and-vector-search
-Embeddings turn text into vectors where similar meanings sit close together. Cosine similarity measures the angle between vectors. TF-IDF is a classic sparse embedding that weights rare terms higher than common terms.
-# ai-agents
-An AI agent perceives state, plans actions, uses tools, and reflects on results. Duck Ai fixes GitHub issues by proposing patches and running tests in a sandbox until the suite passes.
-# evaluating-llm-systems
-Evaluation measures a RAG system on many questions with metrics like recall at k, citation accuracy and refusal accuracy. Evals turn vibes into numbers, so regressions get caught before users do.`;
-$("rag-docs").value=RAG_SAMPLE;let ragIndex=null;
-function ragBuild(){const parts=$("rag-docs").value.split(/^#\s+/m).filter(Boolean);
- const docs=parts.map(p=>{const nl=p.indexOf("\n");return{name:p.slice(0,nl).trim()||"doc",text:p.slice(nl+1)};});
- ragIndex=buildIndex(docs);
- $("rag-meta").textContent=` ${docs.length} docs · ${ragIndex.chunks.length} chunks · ${ragIndex.vocab} terms`;}
-$("rag-index").onclick=ragBuild;ragBuild();
-$("rag-ask").onclick=()=>{if(!ragIndex)ragBuild();const q=$("rag-q").value;
- const hits=retrieve(ragIndex,q,3),ans=answerFrom(hits,q);
- $("rag-out").textContent=ans.text+"\n\nRetrieved: "+hits.map(h=>`[${h.doc}#chunk${h.idx}] ${h.score.toFixed(3)}`).join("  ");};
 
 
 /* ---------- Duck Ai chat brain (local, no API keys) ---------- */
@@ -741,62 +711,6 @@ $("mcp-call").onclick=()=>{let args;try{args=JSON.parse($("mcp-args").value);}
  mcpSend("tools/call",{name:$("mcp-tool").value,arguments:args});};
 
 
-/* ---------- RAG Evals (50 questions) ---------- */
-const EVAL_DOCS=[
-["aurora-db","Aurora DB is a fictional database. Aurora DB stores records in shards. Aurora DB replicates each shard three times. Aurora DB backups run every six hours."],
-["fern-ml","Fern ML trains models on laptops. Fern ML supports gradient boosting. Fern ML exports models to ONNX format. Fern ML tracks experiments in a local registry."],
-["harbor-queue","Harbor Queue delivers messages in order. Harbor Queue retries failed messages five times. Harbor Queue keeps messages for seven days. Harbor Queue supports dead letter queues."],
-["lumen-search","Lumen Search indexes documents in seconds. Lumen Search ranks results with BM25. Lumen Search supports typo tolerance. Lumen Search facets filter results by category."],
-["nimbus-deploy","Nimbus Deploy ships containers to the cloud. Nimbus Deploy rolls back failed releases automatically. Nimbus Deploy scales services based on traffic. Nimbus Deploy logs every deployment event."],
-["orbit-cache","Orbit Cache stores hot data in memory. Orbit Cache evicts entries with LRU policy. Orbit Cache replicates across regions. Orbit Cache expires entries after one hour by default."],
-["pixel-pipeline","Pixel Pipeline resizes images for the web. Pixel Pipeline converts images to WebP format. Pixel Pipeline strips metadata from uploads. Pixel Pipeline generates thumbnails in three sizes."],
-["sable-auth","Sable Auth handles user login sessions. Sable Auth supports two factor authentication. Sable Auth hashes passwords with Argon2. Sable Auth expires sessions after thirty days."],
-["tide-metrics","Tide Metrics collects application telemetry. Tide Metrics alerts on error rate spikes. Tide Metrics retains raw data for ninety days. Tide Metrics dashboards refresh every minute."],
-["willow-forms","Willow Forms builds surveys without code. Willow Forms validates answers in real time. Willow Forms exports responses to CSV. Willow Forms supports conditional logic between questions."]];
-const EVAL_QA=[];
-EVAL_DOCS.forEach(([name,text])=>{text.split(". ").forEach(sent=>{const s=sent.replace(/\.$/,"").trim();
- if(!s)return;const words=s.split(" ");const subject=words.slice(0,2).join(" ");
- const rest=words.slice(2).join(" ");
- EVAL_QA.push({q:`What does ${subject} ${rest.split(" ")[0]}?`,doc:name,answer:s});});});
-// 40 answerable from facts above; trim/pad to 45 with paraphrases, +5 refusal
-const EVAL_QUESTIONS=EVAL_QA.slice(0,40);
-[["How often do Aurora DB backups run?","aurora-db","every six hours"],
- ["How many times does Harbor Queue retry failed messages?","harbor-queue","five times"],
- ["What format does Fern ML export models to?","fern-ml","ONNX"],
- ["What policy does Orbit Cache use to evict entries?","orbit-cache","LRU"],
- ["How does Sable Auth hash passwords?","sable-auth","Argon2"]].forEach(([q,doc,a])=>
- EVAL_QUESTIONS.push({q,doc,answer:a}));
-["What is the capital of France?","Who won the cricket world cup?",
- "How do I bake sourdough bread?","What is the stock price of Aurora DB?",
- "When does the train to Delhi leave?"].forEach(q=>EVAL_QUESTIONS.push({q,doc:null,answer:null}));
-function runEvals(k,threshold){const index=buildIndex(EVAL_DOCS.map(([name,text])=>({name,text})));
- let correct=0,f1sum=0,f1n=0,recall=0,mrr=0,citeOk=0,citeN=0,refOk=0,refN=0;const failures=[];
- EVAL_QUESTIONS.forEach(item=>{const hits=retrieve(index,item.q,k);
-  const ans=answerFrom(hits,item.q,threshold);
-  if(!item.doc){refN++;if(ans.refused){correct++;refOk++;}
-   else failures.push({q:item.q,why:"should refuse, answered: "+ans.text.slice(0,80)});return;}
-  const rank=hits.findIndex(h=>h.doc===item.doc);
-  if(rank>=0){recall++;mrr+=1/(rank+1);}
-  const ansToks=new Set(tok(ans.text)),goldToks=tok(item.answer);
-  const overlap=goldToks.filter(t=>ansToks.has(t)).length;
-  const prec=ansToks.size?overlap/ansToks.size:0,rec=goldToks.length?overlap/goldToks.length:0;
-  const f1=(prec+rec)?2*prec*rec/(prec+rec):0;f1sum+=f1;f1n++;
-  citeN++;const cited=ans.text.includes("["+item.doc+"#");if(cited)citeOk++;
-  const ok=!ans.refused&&rec>=0.5;
-  if(ok)correct++;else failures.push({q:item.q,why:ans.refused?"false refusal":"weak answer (recall "+rec.toFixed(2)+")"});});
- return{score:correct,total:EVAL_QUESTIONS.length,f1:f1sum/Math.max(1,f1n),
-  recall:recall/Math.max(1,f1n),mrr:mrr/Math.max(1,f1n),cite:citeOk/Math.max(1,citeN),
-  refusal:refOk/Math.max(1,refN),failures};}
-$("ev-k").oninput=e=>$("ev-kv").textContent=e.target.value;
-$("ev-t").oninput=e=>$("ev-tv").textContent=(+e.target.value).toFixed(2);
-$("ev-run").onclick=()=>{const r=runEvals(+$("ev-k").value,+$("ev-t").value);
- $("ev-stats").innerHTML=[["Score",r.score+"/"+r.total],["Token F1",r.f1.toFixed(3)],
-  ["Recall@k",r.recall.toFixed(3)],["MRR",r.mrr.toFixed(3)],
-  ["Citation acc",r.cite.toFixed(3)],["Refusal acc",r.refusal.toFixed(3)]]
-  .map(([l,v])=>`<span class="stat">${l}<b>${v}</b></span>`).join("");
- $("ev-out").textContent=r.failures.length?
-  "Failures ("+r.failures.length+"):\n"+r.failures.map(f=>"❌ "+f.q+"\n   "+f.why).join("\n"):
-  "No failures. Perfect run.";};
 
 /* ---------- Agent Orchestration sim ---------- */
 $("ag-run").onclick=async()=>{const goal=$("ag-goal").value;let log="";
@@ -826,12 +740,21 @@ $("gw-send").onclick=async()=>{const msg=$("gw-msg").value,fail=$("gw-fail").che
  await say("💰 Total spend: $"+gwSpend.toFixed(4)+" / $5.00 budget");};
 
 /* ---------- Hybrid search ---------- */
+const HYBRID_SAMPLE=`# retrieval-augmented-generation
+Retrieval augmented generation grounds a language model in retrieved documents. RAG reduces hallucination because the model answers from evidence instead of memory, and citations let readers verify every claim. Chunking splits documents into passages small enough to retrieve precisely.
+# embeddings-and-vector-search
+Embeddings turn text into vectors where similar meanings sit close together. Cosine similarity measures the angle between vectors. TF-IDF is a classic sparse embedding that weights rare terms higher than common terms.
+# ai-agents
+An AI agent perceives state, plans actions, uses tools, and reflects on results. Duck Ai fixes GitHub issues by proposing patches and running tests in a sandbox until the suite passes.
+# evaluating-llm-systems
+Evaluation measures a RAG system on many questions with metrics like recall at k, citation accuracy and refusal accuracy. Evals turn vibes into numbers, so regressions get caught before users do.`;
+
 function bm25(index,query){const qt=tok(query),avg=index.chunks.reduce((a,c)=>a+c.terms.length,0)/index.chunks.length;
  return index.chunks.map(c=>{const tf={};c.terms.forEach(t=>tf[t]=(tf[t]||0)+1);let s=0;
   qt.forEach(t=>{if(!tf[t])return;const idf=index.idf(t);
    s+=idf*(tf[t]*2.2)/(tf[t]+1.2*(0.25+0.75*c.terms.length/avg));});
   return{...c,score:s};}).sort((a,b)=>b.score-a.score);}
-$("hy-run").onclick=()=>{const docs=RAG_SAMPLE.split(/^#\s+/m).filter(Boolean).map(p=>{
+$("hy-run").onclick=()=>{const docs=HYBRID_SAMPLE.split(/^#\s+/m).filter(Boolean).map(p=>{
   const nl=p.indexOf("\n");return{name:p.slice(0,nl).trim(),text:p.slice(nl+1)};});
  const index=buildIndex(docs),q=$("hy-q").value;
  const kw=bm25(index,q),vec=retrieve(index,q,index.chunks.length);
