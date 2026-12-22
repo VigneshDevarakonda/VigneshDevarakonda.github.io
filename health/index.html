@@ -10,13 +10,13 @@
 <meta name="theme-color" content="#000000">
 <title>Pulse — Recovery · Strain · Sleep</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%2364ffda' stroke-width='8' stroke-dasharray='160 60' stroke-linecap='round'/%3E%3Cpolyline points='28,52 42,52 48,38 56,64 62,52 74,52' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=">
 <style>
 :root{
-  --bg:#050607; --card:#101214; --card2:#16191c; --line:#22262a;
+  --bg:#000000; --card:#161616; --card2:#1e1e1e; --line:#262626;
   --text:#f2f4f5; --muted:#9aa3ab; --dim:#6b747c;
-  --mint:#64ffda; --green:#16ec06; --yellow:#ffde00; --red:#ff0026;
-  --blue:#0093e7; --purple:#7d5cff; --orange:#ff7a1a;
+  --mint:#00e0a4; --green:#00e0a4; --yellow:#ffde00; --red:#ff0026;
+  --blue:#2f7bff; --purple:#7d5cff; --orange:#d97b4f;
   --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -123,6 +123,44 @@ form.log select{width:100%;background:var(--card2);border:1px solid var(--line);
 .deficit-bars .bar{width:100%;max-width:34px;border-radius:8px 8px 3px 3px;min-height:3px}
 .deficit-bars .dlabel{font-size:11px;color:var(--dim);font-weight:700}
 .deficit-bars .dval{font-size:10.5px;font-weight:800;color:var(--muted)}
+
+.num,.m-val,.deficit-big,.w-strain b{font-family:"Roboto Condensed","Arial Narrow",-apple-system,sans-serif;font-stretch:condensed;letter-spacing:-.01em}
+header .logo{font-size:19px}
+.gauges{gap:6px;margin-top:8px}
+.gauge-card{background:none;border:0;padding:4px 2px 8px}
+.gauge{width:104px;height:104px}
+.gauge svg{transform:none}
+.gauge .track{stroke:#2b2b2b;stroke-width:5.5}
+.gauge .bar{stroke-width:5.5}
+.gauge .num{font-size:30px;font-weight:800}
+.g-label{font-size:13px;letter-spacing:0;text-transform:none;color:#fff;font-weight:700}
+.g-sub{display:none}
+.card{border:0;border-radius:18px}
+.metric{border:0;border-radius:18px;min-height:118px;display:flex;flex-direction:column}
+.metric .m-label{order:3;margin-top:auto;text-transform:none;letter-spacing:0;font-size:13px;color:#fff}
+.metric .m-val{order:1;font-size:26px;margin:0}
+.metric .m-sub{order:2}
+.metric .chev{float:right;color:var(--dim);font-weight:800}
+h2{text-transform:none;letter-spacing:0;color:#fff;font-size:19px;font-weight:800;margin:26px 2px 12px}
+.big-score{flex-direction:column;text-align:center;background:none;padding:10px 18px}
+.big-score .gauge{width:230px;height:230px}
+.big-score .num{font-size:64px}
+.big-score .unit{font-size:15px;color:#fff;letter-spacing:0;text-transform:none;font-weight:600}
+.mrow{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:13px 16px;margin-bottom:9px;cursor:pointer}
+.mrow .ic{width:42px;height:42px;border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.mrow .mv{font-size:21px;font-weight:800;font-family:"Roboto Condensed","Arial Narrow",sans-serif}
+.mrow .mb{font-size:12px;color:var(--dim);font-weight:600}
+.mrow .chev{margin-left:auto;color:var(--dim);font-size:19px}
+.workout{background:#101010;border-radius:16px;padding:10px 12px;margin-bottom:9px;border-bottom:0}
+.w-pill{border-radius:12px;padding:12px 12px;font-weight:800;font-size:14px;flex:none;min-width:78px;text-align:center;color:#fff}
+.review{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:17px 16px;font-weight:700;cursor:pointer}
+.review .chev{margin-left:auto;color:var(--dim)}
+.stress-arc{text-align:center}
+.stress-val{font-size:56px;font-weight:800;line-height:1;font-family:"Roboto Condensed","Arial Narrow",sans-serif;margin-top:-64px}
+.stress-word{font-weight:700;margin-bottom:8px}
+nav.tabs{background:rgba(0,0,0,.94);border-top:1px solid #1c1c1c}
+nav.tabs button.on{color:#fff}
+.demo{border-radius:14px}
 footer{color:var(--dim);font-size:11.5px;text-align:center;margin-top:26px;line-height:1.6}
 </style>
 </head>
@@ -140,21 +178,38 @@ footer{color:var(--dim);font-size:11.5px;text-align:center;margin-top:26px;line-
 <!-- ============ HOME ============ -->
 <section class="tab-page on" id="page-home">
   <div class="gauges">
+    <div class="gauge-card" data-go="sleep">
+      <div class="gauge" id="gSleep"></div>
+      <div class="g-label">Sleep ›</div><div class="g-sub" id="sleepHoursLabel"></div>
+    </div>
     <div class="gauge-card" data-go="recovery">
       <div class="gauge" id="gRecovery"></div>
-      <div class="g-label">RECOVERY</div><div class="g-sub" id="recoveryWord"></div>
+      <div class="g-label">Recovery ›</div><div class="g-sub" id="recoveryWord"></div>
     </div>
     <div class="gauge-card" data-go="strain">
       <div class="gauge" id="gStrain"></div>
-      <div class="g-label">STRAIN</div><div class="g-sub">of 21.0</div>
-    </div>
-    <div class="gauge-card" data-go="sleep">
-      <div class="gauge" id="gSleep"></div>
-      <div class="g-label">SLEEP</div><div class="g-sub" id="sleepHoursLabel"></div>
+      <div class="g-label">Strain ›</div><div class="g-sub">of 21.0</div>
     </div>
   </div>
 
-  <h2>Food &amp; deficit</h2>
+  <div class="grid2" style="margin-top:14px">
+    <div class="metric" data-go="recovery"><div class="m-val" style="font-size:20px">Within range <span class="chev">›</span></div>
+      <div class="m-sub">5/5 metrics</div><div class="m-label">✓&nbsp; Health monitor</div></div>
+    <div class="metric" data-go="recovery"><div class="m-val" style="font-size:20px"><span id="stressWord">Medium</span> <span class="chev">›</span></div>
+      <div class="m-sub" id="stressSub">stress now</div><div class="m-label"><span id="stressMini">1.6</span>&nbsp; Stress monitor</div></div>
+    <div class="metric"><div class="m-val"><span id="mSteps"></span> <span class="chev">›</span></div>
+      <div class="m-sub" id="mStepsSub"></div><div class="m-label">👟 Steps</div></div>
+    <div class="metric"><div class="m-val"><span id="mRhr"></span> <span class="chev">›</span></div>
+      <div class="m-sub" id="mRhrSub"></div><div class="m-label">♥ Heart rate</div></div>
+    <div class="metric"><div class="m-val"><span id="mCalories"></span> <span class="chev">›</span></div>
+      <div class="m-sub" id="mCaloriesSub"></div><div class="m-label">🔥 Calories burnt</div></div>
+    <div class="metric"><div class="m-val"><span id="mHrv"></span> <span class="chev">›</span></div>
+      <div class="m-sub" id="mHrvSub"></div><div class="m-label">📈 HRV</div></div>
+    <div class="metric" data-go="food" style="grid-column:span 2;min-height:96px"><div class="m-val" id="homeFoodVal" style="font-size:20px">Log food <span class="chev">›</span></div>
+      <div class="m-sub" id="homeFoodSub">tap to add meals</div><div class="m-label">🍽️ Food</div></div>
+  </div>
+
+  <h2>Food &amp; deficit &amp; deficit</h2>
   <div class="card deficit-card" data-go="food">
     <div class="m-label" style="font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted)">🍽️ TODAY'S DEFICIT</div>
     <div class="deficit-big" id="homeDeficit" style="margin-top:8px"></div>
@@ -162,27 +217,13 @@ footer{color:var(--dim);font-size:11.5px;text-align:center;margin-top:26px;line-
     <div class="m-sub" id="homeDeficitSub" style="font-size:12.5px;color:var(--dim);font-weight:600"></div>
   </div>
 
-  <h2>Today</h2>
-  <div class="grid2">
-    <div class="metric"><div class="m-label">🔥 Calories burnt</div>
-      <div class="m-val"><span id="mCalories"></span> <small>kcal</small></div>
-      <div class="m-sub" id="mCaloriesSub"></div></div>
-    <div class="metric"><div class="m-label">👟 Steps</div>
-      <div class="m-val"><span id="mSteps"></span></div>
-      <div class="m-sub" id="mStepsSub"></div></div>
-    <div class="metric"><div class="m-label">❤️ Resting HR</div>
-      <div class="m-val"><span id="mRhr"></span> <small>bpm</small></div>
-      <div class="m-sub" id="mRhrSub"></div></div>
-    <div class="metric"><div class="m-label">📈 HRV</div>
-      <div class="m-val"><span id="mHrv"></span> <small>ms</small></div>
-      <div class="m-sub" id="mHrvSub"></div></div>
-  </div>
-
+  <h2>My Day</h2>
+  <div class="review" data-go="recovery"><span>☾</span> Your day in review <span class="chev">›</span></div>
   <h2>Coach</h2>
   <div class="card insight"><div class="dot" id="coachDot"></div><p id="coachText"></p></div>
 
-  <h2>Workouts</h2>
-  <div class="card" id="workoutList"></div>
+  <h2>Today's activities</h2>
+  <div id="workoutList"></div>
 
   <h2>Log today</h2>
   <div class="card">
@@ -201,18 +242,30 @@ footer{color:var(--dim);font-size:11.5px;text-align:center;margin-top:26px;line-
 
 <!-- ============ RECOVERY ============ -->
 <section class="tab-page" id="page-recovery">
-  <h2>Recovery</h2>
   <div class="card big-score">
     <div class="gauge" id="gRecoveryBig"></div>
     <p id="recoveryExplain"></p>
   </div>
-  <div class="card">
-    <div class="kv"><span>HRV (RMSSD)</span><b id="rHrv"></b></div>
-    <div class="kv"><span>Resting heart rate</span><b id="rRhr"></b></div>
-    <div class="kv"><span>Respiratory rate</span><b id="rResp"></b></div>
-    <div class="kv"><span>Blood oxygen (SpO₂)</span><b id="rSpo2"></b></div>
-    <div class="kv"><span>Skin temperature</span><b id="rTemp"></b></div>
-    <div class="kv"><span>Sleep performance</span><b id="rSleepPerf"></b></div>
+  <div id="recoveryRows">
+    <div class="mrow"><div class="ic">👟</div><div><div class="mv" id="rSteps"></div><div class="mb">13,027 baseline</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">♥</div><div><div class="mv" id="rHrv"></div><div class="mb">HRV · 58 ms baseline</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">🫁</div><div><div class="mv" id="rResp"></div><div class="mb">Respiratory rate</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">♥</div><div><div class="mv" id="rRhr"></div><div class="mb">Resting heart rate · 52 baseline</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">☾</div><div><div class="mv" id="rSleepPerf"></div><div class="mb">Sleep performance</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">🩸</div><div><div class="mv" id="rSpo2"></div><div class="mb">Blood oxygen</div></div><div class="chev">›</div></div>
+    <div class="mrow"><div class="ic">🌡️</div><div><div class="mv" id="rTemp"></div><div class="mb">Skin temperature</div></div><div class="chev">›</div></div>
+  </div>
+  <h2>Stress monitor</h2>
+  <div class="card stress-arc">
+    <svg viewBox="0 0 200 112" style="width:230px;max-width:80%">
+      <path d="M14 104 A86 86 0 0 1 186 104" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round"/>
+      <path id="stressArc" d="M14 104 A86 86 0 0 1 186 104" fill="none" stroke="#00e0a4" stroke-width="7" stroke-linecap="round" pathLength="100"/>
+      <line id="stressNeedle" x1="100" y1="104" x2="100" y2="30" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div class="stress-val" id="stressVal">1.6</div>
+    <div class="stress-word" id="stressWord2">Medium</div>
+    <canvas class="chart" id="chartStress" style="height:130px"></canvas>
+    <p style="color:var(--muted);font-size:13px;font-weight:600;text-align:left;margin-top:8px" id="stressNote"></p>
   </div>
   <h2>7-day recovery</h2>
   <div class="card"><canvas class="chart" id="chartRecovery"></canvas></div>
@@ -372,7 +425,7 @@ const SAMPLE_TODAY = {
   stages:{deep:1.4, rem:1.7, light:4.1, awake:0.4}, // hours
   zones:[ // minutes in HR zones 1..5
     {name:"Zone 1 · 50–60%", min:38, color:"#4cc3ff"},
-    {name:"Zone 2 · 60–70%", min:24, color:"#16ec06"},
+    {name:"Zone 2 · 60–70%", min:24, color:"#00e0a4"},
     {name:"Zone 3 · 70–80%", min:14, color:"#ffde00"},
     {name:"Zone 4 · 80–90%", min:6,  color:"#ff7a1a"},
     {name:"Zone 5 · 90–100%",min:2,  color:"#ff0026"}
@@ -418,12 +471,12 @@ try {
 
 /* ---------------- Gauges ---------------- */
 function gauge(el, frac, color, numText, unitText){
-  const size = el.clientWidth || 96, r = 42, c = 2*Math.PI*r;
+  const f = clamp(frac,0,1);
   el.innerHTML =
     '<svg width="100%" height="100%" viewBox="0 0 100 100">' +
-    '<circle class="track" cx="50" cy="50" r="'+r+'"/>' +
-    '<circle class="bar" cx="50" cy="50" r="'+r+'" stroke="'+color+'" ' +
-      'stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-clamp(frac,0,1)))+'"/></svg>' +
+    '<rect class="track" x="5" y="5" width="90" height="90" rx="31" pathLength="100"/>' +
+    '<rect class="bar" x="5" y="5" width="90" height="90" rx="31" pathLength="100" stroke="'+color+'" ' +
+      'stroke-dasharray="100" stroke-dashoffset="'+(100*(1-f))+'" transform="rotate(-90 50 50)"/></svg>' +
     '<div class="val"><div class="num">'+numText+'</div>' +
     (unitText ? '<div class="unit">'+unitText+'</div>' : '') + '</div>';
 }
@@ -471,11 +524,11 @@ function render(){
     "✅ Showing your logged data for today · trends still demo";
 
   gauge($("gRecovery"), rec/100, rc, rec+"%", "");
-  gauge($("gRecoveryBig"), rec/100, rc, rec+"%", "RECOVERY");
+  gauge($("gRecoveryBig"), rec/100, rc, rec+"%", "Recovery");
   gauge($("gStrain"), str/21, "var(--blue)", str.toFixed(1), "");
-  gauge($("gStrainBig"), str/21, "var(--blue)", str.toFixed(1), "STRAIN");
-  gauge($("gSleep"), slp/100, "var(--purple)", slp+"%", "");
-  gauge($("gSleepBig"), slp/100, "var(--purple)", slp+"%", "SLEEP");
+  gauge($("gStrainBig"), str/21, "var(--blue)", str.toFixed(1), "Strain");
+  gauge($("gSleep"), slp/100, "var(--orange)", slp+"%", "");
+  gauge($("gSleepBig"), slp/100, "var(--orange)", slp+"%", "Sleep");
   $("recoveryWord").textContent = recoveryWord(rec);
   $("sleepHoursLabel").textContent = fmtH(today.sleepH);
 
@@ -497,8 +550,9 @@ function render(){
     ? "<b>Adequate recovery.</b> Train, but cap strain around 10–14 and prioritise sleep tonight to bounce back into the green."
     : "<b>Run down.</b> Keep strain light today, hydrate, and get to bed early — your body is asking for rest.";
 
-  const wHtml = today.workouts.map(w =>
-    '<div class="workout"><div class="w-icon">'+w.icon+'</div><div>' +
+  const pillColors = ["#14532d","#7c4a2d","#1e3a5f","#3b2d5c"];
+  const wHtml = today.workouts.map((w,i) =>
+    '<div class="workout"><div class="w-pill" style="background:'+pillColors[i%4]+'">'+w.icon+' '+w.strain.toFixed(1)+'</div><div>' +
     '<div class="w-name">'+w.name+'</div><div class="w-meta">'+w.meta+'</div></div>' +
     '<div class="w-strain"><b>'+w.strain.toFixed(1)+'</b><div>STRAIN</div></div></div>').join("");
   $("workoutList").innerHTML = wHtml;
@@ -530,7 +584,7 @@ function render(){
     "%). Deep + REM drive physical and mental recovery.";
   const st = today.stages, stTotal = st.deep+st.rem+st.light+st.awake;
   const stageDefs = [
-    ["Deep", st.deep, "#5b3df0"], ["REM", st.rem, "#0093e7"],
+    ["Deep", st.deep, "#5b3df0"], ["REM", st.rem, "#2f7bff"],
     ["Light", st.light, "#64ffda"], ["Awake", st.awake, "#3a4046"]];
   $("stageBar").innerHTML = stageDefs.map(s =>
     '<div style="width:'+(s[1]/stTotal*100)+'%;background:'+s[2]+'"></div>').join("");
@@ -541,6 +595,24 @@ function render(){
   $("slDebt").textContent = fmtH(Math.max(0, 8-today.sleepH));
   $("slCons").textContent = "82%";
 
+  // Stress monitor (demo estimate from recovery/HRV)
+  const stress = Math.round(clamp(3.1 - rec/38 - (today.hrv-50)/90, 0.2, 3) * 10) / 10;
+  const sWord = stress < 1 ? "Low" : stress < 2 ? "Medium" : "High";
+  $("stressVal").textContent = stress.toFixed(1);
+  $("stressWord").textContent = sWord;
+  $("stressWord2").textContent = sWord;
+  $("stressMini").textContent = stress.toFixed(1);
+  $("stressSub").textContent = "stress now · demo";
+  const arc = $("stressArc");
+  arc.setAttribute("stroke-dasharray", (stress/3*100) + " 100");
+  arc.setAttribute("stroke", stress < 1 ? "#00e0a4" : stress < 2 ? "#00e0a4" : "#d97b4f");
+  const ang = Math.PI * (1 - stress/3);
+  const needle = $("stressNeedle");
+  needle.setAttribute("x2", 100 + 74*Math.cos(ang));
+  needle.setAttribute("y2", 104 - 74*Math.sin(ang));
+  $("stressNote").textContent = "Demo estimate from recovery + HRV. Most of today sat in the low–medium zone; connect Apple Health for real intraday stress.";
+  $("rSteps").textContent = today.steps.toLocaleString();
+  drawStress(stress);
   drawCharts(rec, str);
   renderFood();
 }
@@ -548,11 +620,39 @@ function render(){
 function weekWithToday(key, todayVal){
   const vals = SAMPLE_WEEK.map(d=>d[key]); vals[vals.length-1] = todayVal; return vals;
 }
+function drawStress(base){
+  const canvas = $("chartStress"); if (!canvas || !canvas.clientWidth) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W*dpr; canvas.height = H*dpr;
+  const ctx = canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  // deterministic demo intraday curve, sleep block shaded
+  const pts = [];
+  for (let i=0;i<=72;i++){
+    const t = i/72;
+    let v = base + Math.sin(t*22)*0.35 + Math.sin(t*57+2)*0.28 + (t>0.62?0.55:0) - (t<0.34?0.75:0);
+    pts.push(clamp(v, 0.15, 2.95));
+  }
+  const X = i => 8 + (W-16)*i/72, Y = v => 8 + (H-26)*(1-v/3);
+  ctx.fillStyle = "rgba(0,224,164,.13)";
+  ctx.fillRect(X(8), Y(3), X(25)-X(8), Y(0)-Y(3));
+  ctx.fillStyle = "#9aa3ab"; ctx.font = "12px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("☾", (X(8)+X(25))/2, Y(3)+14);
+  ctx.beginPath();
+  pts.forEach((v,i)=> i ? ctx.lineTo(X(i),Y(v)) : ctx.moveTo(X(i),Y(v)));
+  ctx.lineTo(X(72), Y(0)); ctx.lineTo(X(0), Y(0)); ctx.closePath();
+  ctx.fillStyle = "rgba(0,224,164,.16)"; ctx.fill();
+  ctx.beginPath();
+  pts.forEach((v,i)=> i ? ctx.lineTo(X(i),Y(v)) : ctx.moveTo(X(i),Y(v)));
+  ctx.strokeStyle = "#00e0a4"; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = "#6b747c"; ctx.font = "700 10px sans-serif";
+  ["12am","6am","12pm","6pm","now"].forEach((l,i)=> ctx.fillText(l, 14+(W-28)*i/4, H-4));
+}
 function drawCharts(rec, str){
-  lineChart($("chartRecovery"), weekWithToday("recovery", rec), "#16ec06", v=>Math.round(v)+"%");
-  lineChart($("chartSleep"), weekWithToday("sleepH", today.sleepH), "#7d5cff", v=>v.toFixed(1)+"h");
-  lineChart($("chartTrRecovery"), weekWithToday("recovery", rec), "#16ec06", v=>Math.round(v)+"%");
-  lineChart($("chartTrStrain"), weekWithToday("strain", str), "#0093e7", v=>v.toFixed(1));
+  lineChart($("chartRecovery"), weekWithToday("recovery", rec), "#00e0a4", v=>Math.round(v)+"%");
+  lineChart($("chartSleep"), weekWithToday("sleepH", today.sleepH), "#d97b4f", v=>v.toFixed(1)+"h");
+  lineChart($("chartTrRecovery"), weekWithToday("recovery", rec), "#00e0a4", v=>Math.round(v)+"%");
+  lineChart($("chartTrStrain"), weekWithToday("strain", str), "#2f7bff", v=>v.toFixed(1));
   lineChart($("chartTrCalories"), weekWithToday("calories", today.calories), "#ff7a1a", v=>Math.round(v));
   lineChart($("chartTrHrv"), weekWithToday("hrv", today.hrv), "#64ffda", v=>Math.round(v));
 }
@@ -629,6 +729,9 @@ function renderFood(){
     const bar=$(ids[1]); bar.style.width = pct+"%"; bar.style.background = color;
     $(ids[2]).textContent = sub;
   });
+  const hf = $("homeFoodVal");
+  if (hf) { hf.innerHTML = tot.cal.toLocaleString() + ' <small style="font-size:13px;color:var(--muted)">kcal eaten</small> <span class="chev">›</span>';
+    $("homeFoodSub").textContent = foodDay.meals.length + " meals logged today"; }
   $("foodConsumed").textContent = tot.cal.toLocaleString()+" kcal";
   $("foodBurnt").textContent = burnt.toLocaleString()+" kcal ("+
     foodSettings.bmr.toLocaleString()+" BMR + "+today.calories.toLocaleString()+" active)";
