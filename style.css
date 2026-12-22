@@ -1159,14 +1159,14 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- Cutting-mat background (Cosmos ref 485277606): deep green + grid ---- */
 :root{
-  --bg:#075e4d;
+  --bg:#000000;
   --bg-card:rgba(4,62,50,.82);
-  --bg-card-hover:rgba(5,74,60,.92);
-  --accent:#ffe9a8;
+  --bg-card-hover:rgba(0,0,0,.92);
+  --accent:#64ffda;
   --accent-wash:rgba(255,233,168,.14);
   --heading:#ffffff;
-  --body:#d9f2e6;
-  --body-light:#eefaf3;
+  --body:#c9c9d1;
+  --body-light:#f4f4f6;
   --hairline:rgba(255,255,255,.28);
 }
 body{background:var(--bg);color:var(--body)}
@@ -1178,7 +1178,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px) 0 0/28px 100%,
     radial-gradient(ellipse 90% 70% at 50% 0%,rgba(255,255,255,.07),transparent 60%),
     var(--bg)}
-.nav{background:rgba(5,74,60,.92);border-bottom:1px solid var(--hairline)}
+.nav{background:rgba(0,0,0,.92);border-bottom:1px solid var(--hairline)}
 .card{background:
     radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.4px) 0 0/22px 22px,
     repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 1px,transparent 1px 34px),
