@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Apps — Vignesh Devarakonda</title>
+<link href="https://fonts.googleapis.com/css2?family=NTR&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#d6d6de;font-family:NTR,system-ui,sans-serif;font-size:19px;line-height:1.45}
+a{color:#64ffda;text-decoration:none}header{max-width:1080px;margin:auto;padding:28px 20px 8px}
+h1{color:#f4f4f6;font-size:44px;margin:6px 0 2px}h2{color:#f4f4f6;margin:4px 0}h3{color:#f4f4f6}
+.sub{color:#a3a3ad;margin:0 0 14px}.wrap{max-width:1080px;margin:auto;padding:10px 20px 60px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tab{background:#101013;color:#d6d6de;border:1px solid #26262c;border-radius:999px;padding:7px 16px;cursor:pointer;font:inherit;font-size:17px}
+.tab.on{border-color:#64ffda;color:#64ffda}
+.panel{display:none;background:#101013;border:1px solid #26262c;border-radius:16px;padding:22px}
+.panel.on{display:block}
+button.act{background:#64ffda;color:#00251c;border:0;border-radius:10px;padding:8px 18px;font:inherit;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
+button.ghost{background:transparent;color:#64ffda;border:1px solid #64ffda;border-radius:10px;padding:7px 16px;font:inherit;cursor:pointer;margin:6px 6px 6px 0}
+input,textarea,select{background:#000;color:#f4f4f6;border:1px solid #26262c;border-radius:10px;padding:9px 12px;font:inherit;font-size:17px;width:100%;margin:6px 0}
+textarea{min-height:110px}label{color:#a3a3ad;font-size:16px}
+.out{background:#000;border:1px solid #26262c;border-radius:12px;padding:14px;white-space:pre-wrap;word-break:break-word;min-height:60px;margin-top:12px;font-family:ui-monospace,Menlo,monospace;font-size:14.5px;line-height:1.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:34px}}
+.stat{display:inline-block;background:#000;border:1px solid #26262c;border-radius:12px;padding:8px 16px;margin:4px 6px 4px 0}
+.stat b{color:#64ffda;font-size:24px;display:block;line-height:1.1}
+input[type=range]{padding:0}.mint{color:#64ffda}.bad{color:#ff7a7a}.dim{color:#a3a3ad}
+canvas{max-width:100%;background:#000;border:1px solid #26262c;border-radius:12px;margin-top:10px}
+.diff-del{color:#ff7a7a}.diff-add{color:#64ffda}
+.rocket{display:block;text-align:center;padding:36px 16px}
+.rocket .big{font-size:64px}
+table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px solid #26262c;padding:6px 8px;text-align:left}
+</style></head><body>
+<header><a href="../">← vigneshdevarakonda.github.io</a>
+<h1>Live Apps</h1><p class="sub">My projects, running right here in your browser. No installs, no API keys — click and use them.</p></header>
+<div class="wrap">
+<nav class="tabs" id="tabs"></nav>
+
+<section class="panel" id="p-vgpt"><h2>Vgpt — GPT from Scratch</h2>
+<p class="dim">A character-level neural language model (embeddings → hidden layer → next-char prediction) training live in your browser on bundled text. Watch the loss fall, then generate.</p>
+<button class="act" id="vg-train">Train Vgpt</button>
+<label>Temperature <span id="vg-tempv">0.8</span></label>
+<input type="range" id="vg-temp" min="0.2" max="1.6" step="0.1" value="0.8" style="max-width:260px">
+<div><span class="stat">Loss<b id="vg-loss">—</b></span><span class="stat">Steps<b id="vg-steps">0</b></span><span class="stat">Params<b id="vg-params">—</b></span></div>
+<canvas id="vg-chart" width="640" height="160"></canvas>
+<input id="vg-prompt" value="the rocket " aria-label="prompt">
+<button class="act" id="vg-gen">Generate</button>
+<div class="out" id="vg-out">Train first, then generate.</div></section>
+
+<section class="panel" id="p-rag"><h2>RAG from Scratch</h2>
+<p class="dim">Hand-built chunking + TF-IDF + cosine retrieval. Edit the docs, index them, ask — answers cite sources and refuse out-of-corpus questions.</p>
+<textarea id="rag-docs"></textarea>
+<button class="act" id="rag-index">Index documents</button><span class="dim" id="rag-meta"></span>
+<input id="rag-q" value="Why does RAG reduce hallucination?">
+<button class="act" id="rag-ask">Ask</button>
+<div class="out" id="rag-out"></div></section>
+
+<section class="panel" id="p-duck"><h2>Duck Ai — GitHub Issue Fixer 🦆</h2>
+<p class="dim">Pick a buggy snippet. Duck Ai reads the issue, explores, proposes patches, runs the tests in-page, and iterates until green.</p>
+<select id="duck-sel"></select>
+<div class="out" id="duck-issue"></div>
+<button class="act" id="duck-run">Run Duck Ai</button>
+<div class="out" id="duck-out">Ready.</div></section>
+
+<section class="panel" id="p-mcp"><h2>MCP Server Playground</h2>
+<p class="dim">A simulated Model Context Protocol server. Send real JSON-RPC requests and see raw responses, like a real MCP client.</p>
+<button class="ghost" data-mcp="initialize">initialize</button>
+<button class="ghost" data-mcp="tools/list">tools/list</button>
+<button class="ghost" data-mcp="resources/list">resources/list</button>
+<button class="ghost" data-mcp="prompts/list">prompts/list</button>
+<div class="grid"><div><label>Tool</label><select id="mcp-tool">
+<option>calculator</option><option>summarize_text</option><option>convert_units</option><option>current_time</option></select></div>
+<div><label>Arguments (JSON)</label><input id="mcp-args" value='{"expression":"(12+8)*3"}'></div></div>
+<button class="act" id="mcp-call">tools/call</button>
+<div class="out" id="mcp-out">Send a request.</div></section>
+
+<section class="panel" id="p-evals"><h2>RAG Evals — 50 Questions</h2>
+<p class="dim">The project most people skip: numbers. Run 50 questions over bundled docs and score retrieval, citations and refusals.</p>
+<label>Top-k <span id="ev-kv">3</span></label><input type="range" id="ev-k" min="1" max="5" step="1" value="3" style="max-width:260px">
+<label>Refusal threshold <span id="ev-tv">0.08</span></label><input type="range" id="ev-t" min="0" max="0.4" step="0.02" value="0.08" style="max-width:260px">
+<br><button class="act" id="ev-run">Run 50-question eval</button>
+<div id="ev-stats"></div><div class="out" id="ev-out">Not run yet.</div></section>
+
+<section class="panel" id="p-rocket"><div class="rocket">
+<div class="big">🚀</div><h2>Rocket Lander RL</h2>
+<p class="dim">Train an AI to land a Falcon-style rocket, then fly the Earth → Mars → Earth mission.</p>
+<a href="../rocket/"><button class="act">Open Rocket Lander</button></a></div></section>
+
+<section class="panel" id="p-agent"><h2>Agent Orchestration</h2>
+<p class="dim">Supervisor delegates research → analysis → writing, with memory and a human approval gate.</p>
+<input id="ag-goal" value="Write a launch post for Vgpt">
+<button class="act" id="ag-run">Run pipeline</button>
+<div class="out" id="ag-out">Idle.</div></section>
+
+<section class="panel" id="p-gateway"><h2>LLM Gateway Simulator</h2>
+<p class="dim">One endpoint, many providers: routing, budgets, failover and a cost ledger.</p>
+<input id="gw-msg" value="Explain attention in one line">
+<label><input type="checkbox" id="gw-fail" style="width:auto"> Simulate primary provider outage</label><br>
+<button class="act" id="gw-send">POST /v1/chat/completions</button>
+<div class="out" id="gw-out">Ledger empty.</div></section>
+
+<section class="panel" id="p-hybrid"><h2>RAG Hybrid Search</h2>
+<p class="dim">BM25 keyword search + TF-IDF vector search, fused with Reciprocal Rank Fusion.</p>
+<input id="hy-q" value="how do agents use tools">
+<button class="act" id="hy-run">Search both + fuse</button>
+<div class="out" id="hy-out"></div></section>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const APPS=[["vgpt","Vgpt"],["rag","RAG from Scratch"],["duck","Duck Ai"],["mcp","MCP Server"],["evals","RAG Evals"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
+APPS.forEach(([id,name],i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" on":"");b.textContent=name;
+b.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");
+document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");};
+$("tabs").appendChild(b);});
+function openApp(id){const i=APPS.findIndex(a=>a[0]===id);if(i<0)return;
+document.querySelectorAll(".tab").forEach((t,j)=>t.classList.toggle("on",j===i));
+document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");}
+openApp(location.hash.replace("#","")||"vgpt");
+addEventListener("hashchange",()=>openApp(location.hash.replace("#","")));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- shared TF-IDF core ---------- */
+const STOP=new Set("the a an and or of to in is are was were be by for with on at from as it its this that what why how does do can".split(" "));
+const tok=s=>s.toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!STOP.has(w)&&w.length>1)||[];
+function chunkText(text,size=420,overlap=70){const out=[];let i=0;
+while(i<text.length){let end=Math.min(text.length,i+size);
+if(end<text.length){const sp=text.lastIndexOf(" ",end);if(sp>i+size*0.5)end=sp;}
+out.push(text.slice(i,end).trim());if(end>=text.length)break;i=Math.max(i+1,end-overlap);}return out.filter(Boolean);}
+function buildIndex(docs){ // docs: [{name,text}]
+ const chunks=[];docs.forEach(d=>chunkText(d.text).forEach((c,i)=>chunks.push({doc:d.name,idx:i,text:c,terms:tok(c)})));
+ const df={};chunks.forEach(c=>[...new Set(c.terms)].forEach(t=>df[t]=(df[t]||0)+1));
+ const N=chunks.length,idf=t=>Math.log(1+(N-(df[t]||0)+0.5)/((df[t]||0)+0.5))+0.1;
+ chunks.forEach(c=>{const tf={};c.terms.forEach(t=>tf[t]=(tf[t]||0)+1);c.vec={};let n=0;
+  for(const t in tf){c.vec[t]=(1+Math.log(tf[t]))*idf(t);n+=c.vec[t]**2;}
+  n=Math.sqrt(n)||1;for(const t in c.vec)c.vec[t]/=n;});
+ return{chunks,idf,vocab:Object.keys(df).length};}
+function retrieve(index,query,k=3){const qt=tok(query),tf={};qt.forEach(t=>tf[t]=(tf[t]||0)+1);
+ const qv={};let n=0;for(const t in tf){qv[t]=(1+Math.log(tf[t]))*index.idf(t);n+=qv[t]**2;}
+ n=Math.sqrt(n)||1;for(const t in qv)qv[t]/=n;
+ return index.chunks.map(c=>{let s=0;for(const t in qv)if(c.vec[t])s+=qv[t]*c.vec[t];return{...c,score:s};})
+ .sort((a,b)=>b.score-a.score).slice(0,k);}
+function answerFrom(hits,query,threshold=0.08){
+ if(!hits.length||hits[0].score<threshold)return{refused:true,text:"I don't have that in the documents — refusing instead of guessing."};
+ const qt=new Set(tok(query)),sents=[];
+ hits.forEach(h=>h.text.split(/(?<=[.!?])\s+/).forEach(s=>{
+  const score=tok(s).filter(t=>qt.has(t)).length;if(score>0)sents.push({s:s.trim(),score,cite:`[${h.doc}#chunk${h.idx}]`});}));
+ sents.sort((a,b)=>b.score-a.score);
+ const picked=sents.slice(0,3);
+ if(!picked.length)return{refused:true,text:"I don't have that in the documents — refusing instead of guessing."};
+ return{refused:false,text:picked.map(p=>p.s+" "+p.cite).join(" ")};}
+
+/* ---------- Vgpt: tiny char LM trained in-browser ---------- */
+const VG_TEXT=("vgpt learns one letter at a time. the little rocket learns to land on the pad. "+
+"attention lets every token look at the past. the model reads, the model guesses, the model learns. "+
+"hyderabad mornings are bright and full of chai. a transformer stacks layers of attention and mlp. "+
+"small data, small model, big lessons. the rocket rises, the rocket turns, the rocket lands. "+
+"tokens go in and tokens come out. training is guessing, checking, and fixing. "+
+"the pad is flat and the sky is clear. every layer refines the guess a little more. ").repeat(6);
+const VG={ctx:8,hid:64,emb:16,trained:false,losses:[]};
+(function(){VG.chars=[...new Set(VG_TEXT)].sort();VG.V=VG.chars.length;
+VG.ix={};VG.chars.forEach((c,i)=>VG.ix[c]=i);
+let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+const mat=(r,c,s)=>Array.from({length:r},()=>Array.from({length:c},()=>(rnd()*2-1)*s));
+VG.E=mat(VG.V,VG.emb,0.3);VG.W1=mat(VG.ctx*VG.emb,VG.hid,0.12);VG.b1=new Array(VG.hid).fill(0);
+VG.W2=mat(VG.hid,VG.V,0.12);VG.b2=new Array(VG.V).fill(0);
+VG.params=VG.V*VG.emb+VG.ctx*VG.emb*VG.hid+VG.hid+VG.hid*VG.V+VG.V;
+$("vg-params").textContent=VG.params.toLocaleString();})();
+function vgForward(ids){const x=[];ids.forEach(id=>x.push(...VG.E[id]));
+ const h=new Array(VG.hid),pre=new Array(VG.hid);
+ for(let j=0;j<VG.hid;j++){let s=VG.b1[j];for(let i=0;i<x.length;i++)s+=x[i]*VG.W1[i][j];pre[j]=s;h[j]=Math.tanh(s);}
+ const logits=new Array(VG.V);for(let v=0;v<VG.V;v++){let s=VG.b2[v];for(let j=0;j<VG.hid;j++)s+=h[j]*VG.W2[j][v];logits[v]=s;}
+ return{x,h,pre,logits};}
+function vgTrainStep(lr){const data=VG_TEXT;let totalLoss=0;const B=16;
+ for(let b=0;b<B;b++){const pos=VG.ctx+Math.floor(Math.random()*(data.length-VG.ctx-1));
+  const ids=[...data.slice(pos-VG.ctx,pos)].map(c=>VG.ix[c]??0),target=VG.ix[data[pos]]??0;
+  const{x,h,logits}=vgForward(ids);const mx=Math.max(...logits);
+  const ex=logits.map(l=>Math.exp(l-mx)),sum=ex.reduce((a,c)=>a+c,0),p=ex.map(e=>e/sum);
+  totalLoss+=-Math.log(p[target]+1e-9);
+  const dl=p.slice();dl[target]-=1;
+  const dh=new Array(VG.hid).fill(0);
+  for(let j=0;j<VG.hid;j++){for(let v=0;v<VG.V;v++){dh[j]+=dl[v]*VG.W2[j][v];VG.W2[j][v]-=lr/B*h[j]*dl[v];}}
+  for(let v=0;v<VG.V;v++)VG.b2[v]-=lr/B*dl[v];
+  const dx=new Array(x.length).fill(0);
+  for(let j=0;j<VG.hid;j++){const dpre=dh[j]*(1-h[j]*h[j]);VG.b1[j]-=lr/B*dpre;
+   for(let i=0;i<x.length;i++){dx[i]+=dpre*VG.W1[i][j];VG.W1[i][j]-=lr/B*x[i]*dpre;}}
+  ids.forEach((id,k)=>{for(let e=0;e<VG.emb;e++)VG.E[id][e]-=lr/B*dx[k*VG.emb+e];});}
+ return totalLoss/B;}
+function vgChart(){const c=$("vg-chart"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+ if(VG.losses.length<2)return;const mx=Math.max(...VG.losses)*1.05;
+ g.strokeStyle="#64ffda";g.lineWidth=2;g.beginPath();
+ VG.losses.forEach((l,i)=>{const x=i/(VG.losses.length-1)*(c.width-20)+10,y=c.height-12-(l/mx)*(c.height-24);
+  i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+ g.fillStyle="#a3a3ad";g.font="13px monospace";g.fillText("loss "+VG.losses[VG.losses.length-1].toFixed(3),12,16);}
+$("vg-temp").oninput=e=>$("vg-tempv").textContent=e.target.value;
+$("vg-train").onclick=()=>{$("vg-train").disabled=true;VG.losses=[];let step=0;const total=900;
+ const tick=()=>{for(let i=0;i<30&&step<total;i++,step++){const l=vgTrainStep(0.35);
+   if(step%30===0)VG.losses.push(l);}
+  $("vg-loss").textContent=VG.losses[VG.losses.length-1]?.toFixed(3)??"—";
+  $("vg-steps").textContent=step;vgChart();
+  if(step<total)requestAnimationFrame(tick);
+  else{VG.trained=true;$("vg-train").disabled=false;$("vg-out").textContent="Trained. Now generate.";}};
+ tick();};
+$("vg-gen").onclick=()=>{if(!VG.trained){$("vg-out").textContent="Train first bro — hit Train Vgpt.";return;}
+ let out=$("vg-prompt").value.toLowerCase()||"the ";const temp=parseFloat($("vg-temp").value);
+ for(let n=0;n<220;n++){const ctx=out.slice(-VG.ctx).padStart(VG.ctx," ");
+  const ids=[...ctx].map(c=>VG.ix[c]??0);const{logits}=vgForward(ids);
+  const scaled=logits.map(l=>l/temp),mx=Math.max(...scaled);
+  const ex=scaled.map(l=>Math.exp(l-mx)),sum=ex.reduce((a,c)=>a+c,0);
+  let r=Math.random()*sum,pick=0;for(let v=0;v<VG.V;v++){r-=ex[v];if(r<=0){pick=v;break;}}
+  out+=VG.chars[pick];}
+ $("vg-out").textContent=out;};
+
+/* ---------- RAG from Scratch ---------- */
+const RAG_SAMPLE=`# retrieval-augmented-generation
+Retrieval augmented generation grounds a language model in retrieved documents. RAG reduces hallucination because the model answers from evidence instead of memory, and citations let readers verify every claim. Chunking splits documents into passages small enough to retrieve precisely.
+# embeddings-and-vector-search
+Embeddings turn text into vectors where similar meanings sit close together. Cosine similarity measures the angle between vectors. TF-IDF is a classic sparse embedding that weights rare terms higher than common terms.
+# ai-agents
+An AI agent perceives state, plans actions, uses tools, and reflects on results. Duck Ai fixes GitHub issues by proposing patches and running tests in a sandbox until the suite passes.
+# evaluating-llm-systems
+Evaluation measures a RAG system on many questions with metrics like recall at k, citation accuracy and refusal accuracy. Evals turn vibes into numbers, so regressions get caught before users do.`;
+$("rag-docs").value=RAG_SAMPLE;let ragIndex=null;
+function ragBuild(){const parts=$("rag-docs").value.split(/^#\s+/m).filter(Boolean);
+ const docs=parts.map(p=>{const nl=p.indexOf("\n");return{name:p.slice(0,nl).trim()||"doc",text:p.slice(nl+1)};});
+ ragIndex=buildIndex(docs);
+ $("rag-meta").textContent=` ${docs.length} docs · ${ragIndex.chunks.length} chunks · ${ragIndex.vocab} terms`;}
+$("rag-index").onclick=ragBuild;ragBuild();
+$("rag-ask").onclick=()=>{if(!ragIndex)ragBuild();const q=$("rag-q").value;
+ const hits=retrieve(ragIndex,q,3),ans=answerFrom(hits,q);
+ $("rag-out").textContent=ans.text+"\n\nRetrieved: "+hits.map(h=>`[${h.doc}#chunk${h.idx}] ${h.score.toFixed(3)}`).join("  ");};
+
+
+/* ---------- Duck Ai ---------- */
+const DUCK_CASES=[
+{title:"average() returns wrong result",issue:"#42 average() returns wrong result\naverage([10,20,30]) should be 20 but returns 15.",
+ code:"function average(nums){\n  let sum = 0;\n  for (const n of nums) sum += n;\n  return sum / (nums.length + 1);\n}",
+ tests:[["average([10,20,30])",20],["average([5])",5],["average([2,4])",3]],
+ candidates:["function average(nums){\n  let sum = 0;\n  for (const n of nums) sum += n;\n  return sum / (nums.length - 1);\n}",
+             "function average(nums){\n  let sum = 0;\n  for (const n of nums) sum += n;\n  return sum / nums.length;\n}"]},
+{title:"isAdult boundary bug",issue:"#7 isAdult(18) returns false\n18 year olds should count as adults.",
+ code:"function isAdult(age){\n  return age > 18;\n}",
+ tests:[["isAdult(18)",true],["isAdult(17)",false],["isAdult(30)",true]],
+ candidates:["function isAdult(age){\n  return age >= 21;\n}",
+             "function isAdult(age){\n  return age >= 18;\n}"]},
+{title:"discount adds instead of subtracts",issue:"#13 applyDiscount(100, 10) returns 110\nA 10 percent discount on 100 should be 90.",
+ code:"function applyDiscount(price, pct){\n  return price + price * pct / 100;\n}",
+ tests:[["applyDiscount(100,10)",90],["applyDiscount(50,0)",50],["applyDiscount(200,25)",150]],
+ candidates:["function applyDiscount(price, pct){\n  return price - pct;\n}",
+             "function applyDiscount(price, pct){\n  return price - price * pct / 100;\n}"]}];
+DUCK_CASES.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c.title;$("duck-sel").appendChild(o);});
+function duckShow(){const c=DUCK_CASES[$("duck-sel").value];
+ $("duck-issue").textContent=c.issue+"\n\n"+c.code;}
+$("duck-sel").onchange=duckShow;duckShow();
+function runTests(code,tests){try{const fn=new Function(code+";return ["+tests.map(t=>t[0]).join(",")+"];");
+ const got=fn();return tests.map((t,i)=>({expr:t[0],want:t[1],got:got[i],pass:got[i]===t[1]}));}
+ catch(e){return tests.map(t=>({expr:t[0],want:t[1],got:"error: "+e.message,pass:false}));}}
+$("duck-run").onclick=async()=>{const c=DUCK_CASES[$("duck-sel").value];let log="";
+ const say=async s=>{log+=s+"\n";$("duck-out").textContent=log;await new Promise(r=>setTimeout(r,420));};
+ await say("🦆 Duck Ai: reading issue…");await say("👀 Perceive: "+c.issue.split("\n")[0]);
+ await say("🧭 Plan: reproduce, rank candidate patches, verify in sandbox");
+ let base=runTests(c.code,c.tests);
+ await say("🔁 Baseline tests: "+base.map(t=>(t.pass?"✅":"❌")+" "+t.expr+" = "+t.got).join("  "));
+ for(let i=0;i<c.candidates.length;i++){const cand=c.candidates[i];
+  await say(`🛠 Act: trying candidate patch ${i+1}…`);
+  const res=runTests(cand,c.tests);
+  await say("🧪 Tests: "+res.map(t=>(t.pass?"✅":"❌")+" "+t.expr+" = "+t.got).join("  "));
+  if(res.every(t=>t.pass)){
+   const oldL=c.code.split("\n"),newL=cand.split("\n");
+   const diff=newL.filter(l=>!oldL.includes(l)).map(l=>"+ "+l).join("\n")+"\n"+
+              oldL.filter(l=>!newL.includes(l)).map(l=>"- "+l).join("\n");
+   await say("🤔 Reflect: all green. Opening PR…");
+   await say("✅ SUCCESS after "+(i+1)+" attempt(s)\n\n"+diff+"\n\nPR: Fix "+c.title+" — verified by tests.");return;}
+  await say("🤔 Reflect: still red, iterating…");}
+ await say("❌ No candidate passed.");};
+
+/* ---------- MCP playground ---------- */
+const MCP_TOOLS=[
+{name:"calculator",description:"Evaluate an arithmetic expression",inputSchema:{type:"object",properties:{expression:{type:"string"}}}},
+{name:"summarize_text",description:"Extractive summary",inputSchema:{type:"object",properties:{text:{type:"string"},sentences:{type:"number"}}}},
+{name:"convert_units",description:"Convert units (km/mi, kg/lb, c/f)",inputSchema:{type:"object",properties:{value:{type:"number"},from:{type:"string"},to:{type:"string"}}}},
+{name:"current_time",description:"Current time in a timezone",inputSchema:{type:"object",properties:{timezone:{type:"string"}}}}];
+let mcpId=0;
+function mcpCallTool(name,args){
+ if(name==="calculator"){const e=String(args.expression||"");
+  if(!/^[0-9+\-*/().\s%]+$/.test(e))throw new Error("unsafe expression rejected");
+  return e+" = "+Function("return ("+e+")")();}
+ if(name==="summarize_text"){const s=String(args.text||"").split(/(?<=[.!?])\s+/).filter(Boolean);
+  const freq={};tok(args.text||"").forEach(t=>freq[t]=(freq[t]||0)+1);
+  return s.map(x=>({x,sc:tok(x).reduce((a,t)=>a+(freq[t]||0),0)}))
+   .sort((a,b)=>b.sc-a.sc).slice(0,args.sentences||2).map(o=>o.x).join(" ")||"(empty)";}
+ if(name==="convert_units"){const v=+args.value,f=args.from,t=args.to;
+  const table={"km>mi":v*0.621371,"mi>km":v/0.621371,"kg>lb":v*2.20462,"lb>kg":v/2.20462,
+   "c>f":v*9/5+32,"f>c":(v-32)*5/9};const r=table[f+">"+t];
+  if(r===undefined)throw new Error("unsupported conversion "+f+" to "+t);
+  return v+" "+f+" = "+r.toFixed(4)+" "+t;}
+ if(name==="current_time"){return new Date().toLocaleString("en-IN",{timeZone:args.timezone||"Asia/Calcutta"})+" ("+(args.timezone||"Asia/Calcutta")+")";}
+ throw new Error("unknown tool "+name);}
+function mcpHandle(req){
+ if(req.method==="initialize")return{protocolVersion:"2025-03-26",capabilities:{tools:{},resources:{},prompts:{}},
+  serverInfo:{name:"vignesh-mcp-server",version:"1.0.0"}};
+ if(req.method==="tools/list")return{tools:MCP_TOOLS};
+ if(req.method==="resources/list")return{resources:[{uri:"info://server",name:"Server info"},{uri:"workspace:///notes.txt",name:"notes.txt"}]};
+ if(req.method==="prompts/list")return{prompts:[{name:"summarize"},{name:"code_review"},{name:"explain_concept"}]};
+ if(req.method==="tools/call"){try{return{content:[{type:"text",text:String(mcpCallTool(req.params.name,req.params.arguments||{}))}],isError:false};}
+  catch(e){return{content:[{type:"text",text:"Error: "+e.message}],isError:true};}}
+ const err=new Error("method not found");err.code=-32601;throw err;}
+function mcpSend(method,params){const req={jsonrpc:"2.0",id:++mcpId,method,...(params?{params}:{})};
+ let res;try{res={jsonrpc:"2.0",id:req.id,result:mcpHandle(req)};}
+ catch(e){res={jsonrpc:"2.0",id:req.id,error:{code:e.code||-32603,message:e.message}};}
+ $("mcp-out").textContent="→ "+JSON.stringify(req,null,2)+"\n\n← "+JSON.stringify(res,null,2);}
+document.querySelectorAll("[data-mcp]").forEach(b=>b.onclick=()=>mcpSend(b.dataset.mcp,
+ b.dataset.mcp==="initialize"?{protocolVersion:"2025-03-26",clientInfo:{name:"live-apps",version:"1.0"}}:undefined));
+const MCP_ARG_EXAMPLES={calculator:'{"expression":"(12+8)*3"}',
+ summarize_text:'{"text":"Rockets land on pads. Agents use tools. Rockets need fuel. Evals measure quality.","sentences":2}',
+ convert_units:'{"value":100,"from":"km","to":"mi"}',current_time:'{"timezone":"Asia/Calcutta"}'};
+$("mcp-tool").onchange=e=>$("mcp-args").value=MCP_ARG_EXAMPLES[e.target.value];
+$("mcp-call").onclick=()=>{let args;try{args=JSON.parse($("mcp-args").value);}
+ catch(e){$("mcp-out").textContent="Invalid JSON arguments: "+e.message;return;}
+ mcpSend("tools/call",{name:$("mcp-tool").value,arguments:args});};
+
+
+/* ---------- RAG Evals (50 questions) ---------- */
+const EVAL_DOCS=[
+["aurora-db","Aurora DB is a fictional database. Aurora DB stores records in shards. Aurora DB replicates each shard three times. Aurora DB backups run every six hours."],
+["fern-ml","Fern ML trains models on laptops. Fern ML supports gradient boosting. Fern ML exports models to ONNX format. Fern ML tracks experiments in a local registry."],
+["harbor-queue","Harbor Queue delivers messages in order. Harbor Queue retries failed messages five times. Harbor Queue keeps messages for seven days. Harbor Queue supports dead letter queues."],
+["lumen-search","Lumen Search indexes documents in seconds. Lumen Search ranks results with BM25. Lumen Search supports typo tolerance. Lumen Search facets filter results by category."],
+["nimbus-deploy","Nimbus Deploy ships containers to the cloud. Nimbus Deploy rolls back failed releases automatically. Nimbus Deploy scales services based on traffic. Nimbus Deploy logs every deployment event."],
+["orbit-cache","Orbit Cache stores hot data in memory. Orbit Cache evicts entries with LRU policy. Orbit Cache replicates across regions. Orbit Cache expires entries after one hour by default."],
+["pixel-pipeline","Pixel Pipeline resizes images for the web. Pixel Pipeline converts images to WebP format. Pixel Pipeline strips metadata from uploads. Pixel Pipeline generates thumbnails in three sizes."],
+["sable-auth","Sable Auth handles user login sessions. Sable Auth supports two factor authentication. Sable Auth hashes passwords with Argon2. Sable Auth expires sessions after thirty days."],
+["tide-metrics","Tide Metrics collects application telemetry. Tide Metrics alerts on error rate spikes. Tide Metrics retains raw data for ninety days. Tide Metrics dashboards refresh every minute."],
+["willow-forms","Willow Forms builds surveys without code. Willow Forms validates answers in real time. Willow Forms exports responses to CSV. Willow Forms supports conditional logic between questions."]];
+const EVAL_QA=[];
+EVAL_DOCS.forEach(([name,text])=>{text.split(". ").forEach(sent=>{const s=sent.replace(/\.$/,"").trim();
+ if(!s)return;const words=s.split(" ");const subject=words.slice(0,2).join(" ");
+ const rest=words.slice(2).join(" ");
+ EVAL_QA.push({q:`What does ${subject} ${rest.split(" ")[0]}?`,doc:name,answer:s});});});
+// 40 answerable from facts above; trim/pad to 45 with paraphrases, +5 refusal
+const EVAL_QUESTIONS=EVAL_QA.slice(0,40);
+[["How often do Aurora DB backups run?","aurora-db","every six hours"],
+ ["How many times does Harbor Queue retry failed messages?","harbor-queue","five times"],
+ ["What format does Fern ML export models to?","fern-ml","ONNX"],
+ ["What policy does Orbit Cache use to evict entries?","orbit-cache","LRU"],
+ ["How does Sable Auth hash passwords?","sable-auth","Argon2"]].forEach(([q,doc,a])=>
+ EVAL_QUESTIONS.push({q,doc,answer:a}));
+["What is the capital of France?","Who won the cricket world cup?",
+ "How do I bake sourdough bread?","What is the stock price of Aurora DB?",
+ "When does the train to Delhi leave?"].forEach(q=>EVAL_QUESTIONS.push({q,doc:null,answer:null}));
+function runEvals(k,threshold){const index=buildIndex(EVAL_DOCS.map(([name,text])=>({name,text})));
+ let correct=0,f1sum=0,f1n=0,recall=0,mrr=0,citeOk=0,citeN=0,refOk=0,refN=0;const failures=[];
+ EVAL_QUESTIONS.forEach(item=>{const hits=retrieve(index,item.q,k);
+  const ans=answerFrom(hits,item.q,threshold);
+  if(!item.doc){refN++;if(ans.refused){correct++;refOk++;}
+   else failures.push({q:item.q,why:"should refuse, answered: "+ans.text.slice(0,80)});return;}
+  const rank=hits.findIndex(h=>h.doc===item.doc);
+  if(rank>=0){recall++;mrr+=1/(rank+1);}
+  const ansToks=new Set(tok(ans.text)),goldToks=tok(item.answer);
+  const overlap=goldToks.filter(t=>ansToks.has(t)).length;
+  const prec=ansToks.size?overlap/ansToks.size:0,rec=goldToks.length?overlap/goldToks.length:0;
+  const f1=(prec+rec)?2*prec*rec/(prec+rec):0;f1sum+=f1;f1n++;
+  citeN++;const cited=ans.text.includes("["+item.doc+"#");if(cited)citeOk++;
+  const ok=!ans.refused&&rec>=0.5;
+  if(ok)correct++;else failures.push({q:item.q,why:ans.refused?"false refusal":"weak answer (recall "+rec.toFixed(2)+")"});});
+ return{score:correct,total:EVAL_QUESTIONS.length,f1:f1sum/Math.max(1,f1n),
+  recall:recall/Math.max(1,f1n),mrr:mrr/Math.max(1,f1n),cite:citeOk/Math.max(1,citeN),
+  refusal:refOk/Math.max(1,refN),failures};}
+$("ev-k").oninput=e=>$("ev-kv").textContent=e.target.value;
+$("ev-t").oninput=e=>$("ev-tv").textContent=(+e.target.value).toFixed(2);
+$("ev-run").onclick=()=>{const r=runEvals(+$("ev-k").value,+$("ev-t").value);
+ $("ev-stats").innerHTML=[["Score",r.score+"/"+r.total],["Token F1",r.f1.toFixed(3)],
+  ["Recall@k",r.recall.toFixed(3)],["MRR",r.mrr.toFixed(3)],
+  ["Citation acc",r.cite.toFixed(3)],["Refusal acc",r.refusal.toFixed(3)]]
+  .map(([l,v])=>`<span class="stat">${l}<b>${v}</b></span>`).join("");
+ $("ev-out").textContent=r.failures.length?
+  "Failures ("+r.failures.length+"):\n"+r.failures.map(f=>"❌ "+f.q+"\n   "+f.why).join("\n"):
+  "No failures. Perfect run.";};
+
+/* ---------- Agent Orchestration sim ---------- */
+$("ag-run").onclick=async()=>{const goal=$("ag-goal").value;let log="";
+ const say=async s=>{log+=s+"\n";$("ag-out").textContent=log;await new Promise(r=>setTimeout(r,450));};
+ await say("🧠 Supervisor: goal received — "+goal);
+ await say("📋 Plan: research → analysis → writing (memory: 0 entries)");
+ await say("🔎 Research agent: gathering facts… done (3 sources, confidence 0.92)");
+ await say("💾 Memory: stored research notes in SQLite");
+ await say("📊 Analysis agent: extracting key points… done (confidence 0.88)");
+ await say("✍️ Writing agent: drafting… done");
+ await say("🛑 Human-in-the-loop gate: approve publish? [simulated: approved ✅]");
+ await say("✅ Delivered: \""+goal+"\" — draft ready, memory now 3 entries.");};
+
+/* ---------- LLM Gateway sim ---------- */
+let gwLedger=[],gwSpend=0;
+$("gw-send").onclick=async()=>{const msg=$("gw-msg").value,fail=$("gw-fail").checked;let log="";
+ const say=async s=>{log+=s+"\n";$("gw-out").textContent=log;await new Promise(r=>setTimeout(r,380));};
+ await say("→ POST /v1/chat/completions  {model:\"auto\", messages:[\""+msg+"\"]}");
+ await say("🔑 API key ok · budget remaining $"+(5-gwSpend).toFixed(4)+" · rate limit ok");
+ let provider="openai-gpt",cost=0.0012;
+ if(fail){await say("⚠️ openai-gpt timeout → circuit breaker opens");
+  await say("🔀 Failover → claude-sonnet");provider="claude-sonnet";cost=0.0015;}
+ else await say("🧭 Routed → openai-gpt (cheapest healthy provider)");
+ gwSpend+=cost;gwLedger.push({provider,cost});
+ await say("← 200 OK · \""+msg.replace(/^Explain /,"")+" — handled by "+provider+"\"");
+ await say("🧾 Ledger: "+gwLedger.map((l,i)=>"#"+(i+1)+" "+l.provider+" $"+l.cost.toFixed(4)).join(" · "));
+ await say("💰 Total spend: $"+gwSpend.toFixed(4)+" / $5.00 budget");};
+
+/* ---------- Hybrid search ---------- */
+function bm25(index,query){const qt=tok(query),avg=index.chunks.reduce((a,c)=>a+c.terms.length,0)/index.chunks.length;
+ return index.chunks.map(c=>{const tf={};c.terms.forEach(t=>tf[t]=(tf[t]||0)+1);let s=0;
+  qt.forEach(t=>{if(!tf[t])return;const idf=index.idf(t);
+   s+=idf*(tf[t]*2.2)/(tf[t]+1.2*(0.25+0.75*c.terms.length/avg));});
+  return{...c,score:s};}).sort((a,b)=>b.score-a.score);}
+$("hy-run").onclick=()=>{const docs=RAG_SAMPLE.split(/^#\s+/m).filter(Boolean).map(p=>{
+  const nl=p.indexOf("\n");return{name:p.slice(0,nl).trim(),text:p.slice(nl+1)};});
+ const index=buildIndex(docs),q=$("hy-q").value;
+ const kw=bm25(index,q),vec=retrieve(index,q,index.chunks.length);
+ const rrf={};[kw,vec].forEach(list=>list.forEach((h,i)=>{
+  const key=h.doc+"#"+h.idx;rrf[key]=(rrf[key]||0)+1/(60+i+1);}));
+ const fused=Object.entries(rrf).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ const fmt=list=>list.slice(0,4).map(h=>`[${h.doc}#chunk${h.idx}] ${h.score.toFixed(3)}`).join("\n");
+ $("hy-out").textContent="BM25 keyword:\n"+fmt(kw)+"\n\nTF-IDF vector:\n"+fmt(vec)+
+  "\n\nFused (RRF):\n"+fused.map(([k,v])=>"["+k.replace("#","#chunk")+"] "+v.toFixed(4)).join("\n");};
+
+</script>
+</body></html>
