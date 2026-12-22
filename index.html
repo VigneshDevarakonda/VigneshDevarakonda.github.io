@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=NTR&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222-plainblack" />
+  <link rel="stylesheet" href="style.css?v=20261222-webswing" />
 </head>
 <body>
   
@@ -24,8 +24,8 @@
       <button class="game-info" id="gameInfoBtn" type="button" aria-label="How to play game mode" aria-expanded="false">i</button>
       <div class="game-info-pop" id="gameInfoPop" role="note" hidden>
         <strong>How to play</strong>
-        <p>Move with <kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd>/<kbd>D</kbd>. Jump with <kbd>Space</kbd>, <kbd>W</kbd> or <kbd>↑</kbd>.</p>
-        <p>Hop across the platforms and collect all 5 purple stars hidden around the page. Mind the drop!</p>
+        <p><strong>Web-swing mode:</strong> hold click, <kbd>Space</kbd> or touch to shoot a web and swing. Release to fly.</p>
+        <p>Descend the city canyon as far as you can — near misses earn bonus points. Mind the buildings and spikes!</p>
       </div>
     </div>
   </div>
@@ -33,17 +33,15 @@
 
   <div class="game-modal-backdrop" id="gameModal" hidden>
     <div class="game-modal" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle">
-      <h2 id="gameModalTitle">you fell!</h2>
-      <p id="gameModalText">Gravity remains undefeated. Shake it off and hop back in — the stars are still waiting.</p>
+      <h2 id="gameModalTitle">wiped out!</h2>
+      <p id="gameModalText">Gravity remains undefeated. Shake it off and swing back in.</p>
       <button class="btn game-retry" id="gameRetry" type="button">try again</button>
       <p class="game-modal-hint">or press <kbd>space</kbd></p>
     </div>
   </div>
   <div class="game-toast" id="gameToast" hidden role="status"></div>
   <div class="game-touch" id="gameTouch" hidden aria-label="Game touch controls">
-    <button type="button" data-game-key="left" aria-label="Move left">◀</button>
-    <button type="button" data-game-key="jump" aria-label="Jump">▲</button>
-    <button type="button" data-game-key="right" aria-label="Move right">▶</button>
+    <button type="button" data-game-key="web" aria-label="Hold to shoot a web and swing">HOLD TO SWING 🕸</button>
   </div>
 
   <header class="nav" id="top">
@@ -288,6 +286,6 @@
     <p class="copyright">© <span id="year">2026</span> Vignesh Devarakonda · Hyderabad, Telangana</p>
   </footer>
 
-  <script src="script.js?v=20261222-plainblack"></script>
+  <script src="script.js?v=20261222-webswing"></script>
 </body>
 </html>

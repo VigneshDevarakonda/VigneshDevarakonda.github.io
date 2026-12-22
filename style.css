@@ -1183,3 +1183,54 @@ body{background:var(--bg);color:var(--body)}
 .card:hover{border-color:rgba(255,233,168,.55);
   box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 42px rgba(255,233,168,.18),inset 0 1px 0 rgba(255,255,255,.20)}
 ::selection{background:var(--accent);color:#043e32}
+
+/* ---------------- Web-swing game ---------------- */
+.webswing-overlay {
+  position: fixed; inset: 0; z-index: 200; background: #000;
+  overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.webswing-canvas { position: absolute; inset: 0; display: block; touch-action: none; }
+.webswing-hud {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 16px 20px; pointer-events: none;
+  font-family: var(--font-mono); letter-spacing: 0.14em;
+}
+.webswing-title { color: #ff4655; font-weight: 700; font-size: 15px; }
+.webswing-score { color: #fff; font-size: 16px; }
+.webswing-best { color: var(--accent); font-size: 14px; }
+.webswing-close {
+  margin-left: auto; pointer-events: auto; width: 40px; height: 40px;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,0.45);
+  background: rgba(0,0,0,0.82); color: #fff; font-size: 17px; cursor: pointer;
+}
+.webswing-close:hover { border-color: #ff4655; color: #ff4655; }
+.webswing-hint {
+  position: absolute; left: 0; right: 0; bottom: 14px; z-index: 3;
+  text-align: center; color: rgba(255,255,255,0.6);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em;
+  pointer-events: none; padding: 0 16px;
+}
+.webswing-over {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 4; width: min(420px, calc(100vw - 40px)); padding: 32px;
+  border: 1px solid var(--hairline); border-radius: 18px;
+  background: rgba(13,13,16,0.97); text-align: center;
+  box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+}
+.webswing-over[hidden] { display: none; }
+.webswing-over h2 { margin: 0 0 10px; color: #ff4655; font-size: 44px; font-weight: 400; line-height: 1.05; }
+.webswing-over p { margin: 0 0 22px; font-size: 20px; line-height: 1.35; color: var(--body-light); }
+.webswing-over .webswing-over-hint { margin: 16px 0 0; font-size: 16px; color: var(--body); }
+.webswing-over kbd {
+  display: inline-block; padding: 0 6px; border: 1px solid var(--hairline);
+  border-bottom-width: 2px; border-radius: 5px; background: var(--bg);
+  color: var(--accent); font-family: var(--font-mono); font-size: 12px;
+}
+.game-touch { z-index: 260; }
+.game-touch button { width: auto; height: 54px; padding: 0 26px; border-radius: 999px; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.14em; }
+@media (max-width: 640px) {
+  .webswing-hint { display: none; }
+  .webswing-hud { gap: 10px; padding: 12px 14px; }
+  .webswing-title { font-size: 12px; }
+}
