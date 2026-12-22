@@ -102,29 +102,13 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <p class="dim">Train an AI to land a Falcon-style rocket, then fly the Earth → Mars → Earth mission.</p>
 <a href="../rocket/"><button class="act">Open Rocket Lander</button></a></div></section>
 
-<section class="panel" id="p-agent"><h2>Agent Orchestration</h2>
-<p class="dim">Supervisor delegates research → analysis → writing, with memory and a human approval gate.</p>
-<input id="ag-goal" value="Write a launch post for Vgpt">
-<button class="act" id="ag-run">Run pipeline</button>
-<div class="out" id="ag-out">Idle.</div></section>
 
-<section class="panel" id="p-gateway"><h2>LLM Gateway Simulator</h2>
-<p class="dim">One endpoint, many providers: routing, budgets, failover and a cost ledger.</p>
-<input id="gw-msg" value="Explain attention in one line">
-<label><input type="checkbox" id="gw-fail" style="width:auto"> Simulate primary provider outage</label><br>
-<button class="act" id="gw-send">POST /v1/chat/completions</button>
-<div class="out" id="gw-out">Ledger empty.</div></section>
 
-<section class="panel" id="p-hybrid"><h2>RAG Hybrid Search</h2>
-<p class="dim">BM25 keyword search + TF-IDF vector search, fused with Reciprocal Rank Fusion.</p>
-<input id="hy-q" value="how do agents use tools">
-<button class="act" id="hy-run">Search both + fuse</button>
-<div class="out" id="hy-out"></div></section>
 </div>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const APPS=[["duck","Duck Ai"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
+const APPS=[["duck","Duck Ai"],["rocket","🚀 Rocket"]];
 APPS.forEach(([id,name],i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" on":"");b.textContent=name;
 b.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");};
@@ -136,36 +120,9 @@ openApp(location.hash.replace("#","")||"duck");
 addEventListener("hashchange",()=>openApp(location.hash.replace("#","")));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-/* ---------- shared TF-IDF core ---------- */
+/* ---------- tokenizer (Duck Ai brain) ---------- */
 const STOP=new Set("the a an and or of to in is are was were be by for with on at from as it its this that what why how does do can".split(" "));
 const tok=s=>s.toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!STOP.has(w)&&w.length>1)||[];
-function chunkText(text,size=420,overlap=70){const out=[];let i=0;
-while(i<text.length){let end=Math.min(text.length,i+size);
-if(end<text.length){const sp=text.lastIndexOf(" ",end);if(sp>i+size*0.5)end=sp;}
-out.push(text.slice(i,end).trim());if(end>=text.length)break;i=Math.max(i+1,end-overlap);}return out.filter(Boolean);}
-function buildIndex(docs){ // docs: [{name,text}]
- const chunks=[];docs.forEach(d=>chunkText(d.text).forEach((c,i)=>chunks.push({doc:d.name,idx:i,text:c,terms:tok(c)})));
- const df={};chunks.forEach(c=>[...new Set(c.terms)].forEach(t=>df[t]=(df[t]||0)+1));
- const N=chunks.length,idf=t=>Math.log(1+(N-(df[t]||0)+0.5)/((df[t]||0)+0.5))+0.1;
- chunks.forEach(c=>{const tf={};c.terms.forEach(t=>tf[t]=(tf[t]||0)+1);c.vec={};let n=0;
-  for(const t in tf){c.vec[t]=(1+Math.log(tf[t]))*idf(t);n+=c.vec[t]**2;}
-  n=Math.sqrt(n)||1;for(const t in c.vec)c.vec[t]/=n;});
- return{chunks,idf,vocab:Object.keys(df).length};}
-function retrieve(index,query,k=3){const qt=tok(query),tf={};qt.forEach(t=>tf[t]=(tf[t]||0)+1);
- const qv={};let n=0;for(const t in tf){qv[t]=(1+Math.log(tf[t]))*index.idf(t);n+=qv[t]**2;}
- n=Math.sqrt(n)||1;for(const t in qv)qv[t]/=n;
- return index.chunks.map(c=>{let s=0;for(const t in qv)if(c.vec[t])s+=qv[t]*c.vec[t];return{...c,score:s};})
- .sort((a,b)=>b.score-a.score).slice(0,k);}
-function answerFrom(hits,query,threshold=0.08){
- if(!hits.length||hits[0].score<threshold)return{refused:true,text:"I don't have that in the documents — refusing instead of guessing."};
- const qt=new Set(tok(query)),sents=[];
- hits.forEach(h=>h.text.split(/(?<=[.!?])\s+/).forEach(s=>{
-  const score=tok(s).filter(t=>qt.has(t)).length;if(score>0)sents.push({s:s.trim(),score,cite:`[${h.doc}#chunk${h.idx}]`});}));
- sents.sort((a,b)=>b.score-a.score);
- const picked=sents.slice(0,3);
- if(!picked.length)return{refused:true,text:"I don't have that in the documents — refusing instead of guessing."};
- return{refused:false,text:picked.map(p=>p.s+" "+p.cite).join(" ")};}
-
 /* ---------- Duck Ai chat brain (local, no API keys) ---------- */
 const DUCK_KB=[
 {k:"rag retrieval augmented generation hallucination documents citations chunk embedding vector search",
@@ -503,58 +460,6 @@ $("duck-run").onclick=async()=>{const c=DUCK_CASES[$("duck-sel").value];let log=
   await say("🤔 Reflect: still red, iterating…");}
  await say("❌ No candidate passed.");};
 
-/* ---------- Agent Orchestration sim ---------- */
-$("ag-run").onclick=async()=>{const goal=$("ag-goal").value;let log="";
- const say=async s=>{log+=s+"\n";$("ag-out").textContent=log;await new Promise(r=>setTimeout(r,450));};
- await say("🧠 Supervisor: goal received — "+goal);
- await say("📋 Plan: research → analysis → writing (memory: 0 entries)");
- await say("🔎 Research agent: gathering facts… done (3 sources, confidence 0.92)");
- await say("💾 Memory: stored research notes in SQLite");
- await say("📊 Analysis agent: extracting key points… done (confidence 0.88)");
- await say("✍️ Writing agent: drafting… done");
- await say("🛑 Human-in-the-loop gate: approve publish? [simulated: approved ✅]");
- await say("✅ Delivered: \""+goal+"\" — draft ready, memory now 3 entries.");};
-
-/* ---------- LLM Gateway sim ---------- */
-let gwLedger=[],gwSpend=0;
-$("gw-send").onclick=async()=>{const msg=$("gw-msg").value,fail=$("gw-fail").checked;let log="";
- const say=async s=>{log+=s+"\n";$("gw-out").textContent=log;await new Promise(r=>setTimeout(r,380));};
- await say("→ POST /v1/chat/completions  {model:\"auto\", messages:[\""+msg+"\"]}");
- await say("🔑 API key ok · budget remaining $"+(5-gwSpend).toFixed(4)+" · rate limit ok");
- let provider="openai-gpt",cost=0.0012;
- if(fail){await say("⚠️ openai-gpt timeout → circuit breaker opens");
-  await say("🔀 Failover → claude-sonnet");provider="claude-sonnet";cost=0.0015;}
- else await say("🧭 Routed → openai-gpt (cheapest healthy provider)");
- gwSpend+=cost;gwLedger.push({provider,cost});
- await say("← 200 OK · \""+msg.replace(/^Explain /,"")+" — handled by "+provider+"\"");
- await say("🧾 Ledger: "+gwLedger.map((l,i)=>"#"+(i+1)+" "+l.provider+" $"+l.cost.toFixed(4)).join(" · "));
- await say("💰 Total spend: $"+gwSpend.toFixed(4)+" / $5.00 budget");};
-
-/* ---------- Hybrid search ---------- */
-const HYBRID_SAMPLE=`# retrieval-augmented-generation
-Retrieval augmented generation grounds a language model in retrieved documents. RAG reduces hallucination because the model answers from evidence instead of memory, and citations let readers verify every claim. Chunking splits documents into passages small enough to retrieve precisely.
-# embeddings-and-vector-search
-Embeddings turn text into vectors where similar meanings sit close together. Cosine similarity measures the angle between vectors. TF-IDF is a classic sparse embedding that weights rare terms higher than common terms.
-# ai-agents
-An AI agent perceives state, plans actions, uses tools, and reflects on results. Duck Ai fixes GitHub issues by proposing patches and running tests in a sandbox until the suite passes.
-# evaluating-llm-systems
-Evaluation measures a RAG system on many questions with metrics like recall at k, citation accuracy and refusal accuracy. Evals turn vibes into numbers, so regressions get caught before users do.`;
-
-function bm25(index,query){const qt=tok(query),avg=index.chunks.reduce((a,c)=>a+c.terms.length,0)/index.chunks.length;
- return index.chunks.map(c=>{const tf={};c.terms.forEach(t=>tf[t]=(tf[t]||0)+1);let s=0;
-  qt.forEach(t=>{if(!tf[t])return;const idf=index.idf(t);
-   s+=idf*(tf[t]*2.2)/(tf[t]+1.2*(0.25+0.75*c.terms.length/avg));});
-  return{...c,score:s};}).sort((a,b)=>b.score-a.score);}
-$("hy-run").onclick=()=>{const docs=HYBRID_SAMPLE.split(/^#\s+/m).filter(Boolean).map(p=>{
-  const nl=p.indexOf("\n");return{name:p.slice(0,nl).trim(),text:p.slice(nl+1)};});
- const index=buildIndex(docs),q=$("hy-q").value;
- const kw=bm25(index,q),vec=retrieve(index,q,index.chunks.length);
- const rrf={};[kw,vec].forEach(list=>list.forEach((h,i)=>{
-  const key=h.doc+"#"+h.idx;rrf[key]=(rrf[key]||0)+1/(60+i+1);}));
- const fused=Object.entries(rrf).sort((a,b)=>b[1]-a[1]).slice(0,4);
- const fmt=list=>list.slice(0,4).map(h=>`[${h.doc}#chunk${h.idx}] ${h.score.toFixed(3)}`).join("\n");
- $("hy-out").textContent="BM25 keyword:\n"+fmt(kw)+"\n\nTF-IDF vector:\n"+fmt(vec)+
-  "\n\nFused (RRF):\n"+fused.map(([k,v])=>"["+k.replace("#","#chunk")+"] "+v.toFixed(4)).join("\n");};
 
 </script>
 </body></html>
