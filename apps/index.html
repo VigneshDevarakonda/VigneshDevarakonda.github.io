@@ -60,45 +60,14 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 .duck-note{padding:0 16px 12px;color:#8a8a94;font-size:14.5px;text-align:center}
 @media(max-width:640px){.msg{max-width:96%}#duck-chat{height:520px}}
 
-#vg-chat{display:flex;flex-direction:column;height:560px;max-height:72vh;background:#050505;border:1px solid #26262c;border-radius:16px;margin-top:14px;overflow:hidden}
-#vg-msgs{flex:1;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:18px}
-#vg-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 0}
-#vg-bar{display:flex;gap:10px;padding:14px;align-items:flex-end}
-#vg-input{flex:1;margin:0;min-height:48px;max-height:130px;resize:none;border-radius:14px;background:#101013}
-#vg-send{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:0;background:#64ffda;color:#00251c;font-size:22px;cursor:pointer}
-#vg-send:disabled{opacity:.4}
 .msg.vgpt .bubble{background:#17171c;color:#e8e8ee;border:1px solid #26262c;border-bottom-left-radius:6px}
-@media(max-width:640px){#vg-chat{height:520px}}
-</style></head><body>
+@media(max-width:640px){</style></head><body>
 <header><a href="../">← vigneshdevarakonda.github.io</a>
 <h1>Live Apps</h1><p class="sub">My projects, running right here in your browser. No installs, no API keys — click and use them.</p></header>
 <div class="wrap">
 <nav class="tabs" id="tabs"></nav>
 
-<section class="panel" id="p-vgpt">
-<div class="duck-head"><div class="duck-ava">✦</div>
-<div><h2 style="margin:0">Vgpt</h2><div class="dim" style="font-size:15px">Vignesh's GPT — ask anything · local brain, runs in your browser</div></div>
-<div class="duck-modes"><button class="duck-mode on" id="vg-mode-chat">Chat</button><button class="duck-mode" id="vg-mode-train">Train Vgpt</button>
-<button class="duck-mode" id="vg-new">＋ New chat</button></div></div>
 
-<div id="vg-chat">
-<div id="vg-msgs"></div>
-<div id="vg-chips"></div>
-<div id="vg-bar"><textarea id="vg-input" rows="1" placeholder="Message Vgpt…" aria-label="Message Vgpt"></textarea>
-<button id="vg-send" aria-label="Send">↑</button></div>
-<div class="duck-note">Vgpt chat runs 100% locally — no API keys. Want the real model? Switch to Train Vgpt.</div>
-</div>
-
-<div id="vg-trainui" style="display:none">
-<p class="dim">A character-level neural language model (embeddings → hidden layer → next-char prediction) training live in your browser on bundled text. Watch the loss fall, then generate.</p>
-<button class="act" id="vg-train">Train Vgpt</button>
-<label>Temperature <span id="vg-tempv">0.8</span></label>
-<input type="range" id="vg-temp" min="0.2" max="1.6" step="0.1" value="0.8" style="max-width:260px">
-<div><span class="stat">Loss<b id="vg-loss">—</b></span><span class="stat">Steps<b id="vg-steps">0</b></span><span class="stat">Params<b id="vg-params">—</b></span></div>
-<canvas id="vg-chart" width="640" height="160"></canvas>
-<input id="vg-prompt" value="the rocket " aria-label="prompt">
-<button class="act" id="vg-gen">Generate</button>
-<div class="out" id="vg-out">Train first, then generate.</div></div></section>
 
 
 
@@ -124,17 +93,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <div class="out" id="duck-out">Ready.</div></div>
 </section>
 
-<section class="panel" id="p-mcp"><h2>MCP Server Playground</h2>
-<p class="dim">A simulated Model Context Protocol server. Send real JSON-RPC requests and see raw responses, like a real MCP client.</p>
-<button class="ghost" data-mcp="initialize">initialize</button>
-<button class="ghost" data-mcp="tools/list">tools/list</button>
-<button class="ghost" data-mcp="resources/list">resources/list</button>
-<button class="ghost" data-mcp="prompts/list">prompts/list</button>
-<div class="grid"><div><label>Tool</label><select id="mcp-tool">
-<option>calculator</option><option>summarize_text</option><option>convert_units</option><option>current_time</option></select></div>
-<div><label>Arguments (JSON)</label><input id="mcp-args" value='{"expression":"(12+8)*3"}'></div></div>
-<button class="act" id="mcp-call">tools/call</button>
-<div class="out" id="mcp-out">Send a request.</div></section>
+
 
 
 
@@ -165,7 +124,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{border-bottom:1px
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const APPS=[["vgpt","Vgpt"],["duck","Duck Ai"],["mcp","MCP Server"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
+const APPS=[["duck","Duck Ai"],["rocket","🚀 Rocket"],["agent","Agent Orchestration"],["gateway","LLM Gateway"],["hybrid","Hybrid Search"]];
 APPS.forEach(([id,name],i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" on":"");b.textContent=name;
 b.onclick=()=>{document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");};
@@ -173,7 +132,7 @@ $("tabs").appendChild(b);});
 function openApp(id){const i=APPS.findIndex(a=>a[0]===id);if(i<0)return;
 document.querySelectorAll(".tab").forEach((t,j)=>t.classList.toggle("on",j===i));
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));$("p-"+id).classList.add("on");}
-openApp(location.hash.replace("#","")||"vgpt");
+openApp(location.hash.replace("#","")||"duck");
 addEventListener("hashchange",()=>openApp(location.hash.replace("#","")));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -206,68 +165,6 @@ function answerFrom(hits,query,threshold=0.08){
  const picked=sents.slice(0,3);
  if(!picked.length)return{refused:true,text:"I don't have that in the documents — refusing instead of guessing."};
  return{refused:false,text:picked.map(p=>p.s+" "+p.cite).join(" ")};}
-
-/* ---------- Vgpt: tiny char LM trained in-browser ---------- */
-const VG_TEXT=("vgpt learns one letter at a time. the little rocket learns to land on the pad. "+
-"attention lets every token look at the past. the model reads, the model guesses, the model learns. "+
-"hyderabad mornings are bright and full of chai. a transformer stacks layers of attention and mlp. "+
-"small data, small model, big lessons. the rocket rises, the rocket turns, the rocket lands. "+
-"tokens go in and tokens come out. training is guessing, checking, and fixing. "+
-"the pad is flat and the sky is clear. every layer refines the guess a little more. ").repeat(6);
-const VG={ctx:8,hid:64,emb:16,trained:false,losses:[]};
-(function(){VG.chars=[...new Set(VG_TEXT)].sort();VG.V=VG.chars.length;
-VG.ix={};VG.chars.forEach((c,i)=>VG.ix[c]=i);
-let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
-const mat=(r,c,s)=>Array.from({length:r},()=>Array.from({length:c},()=>(rnd()*2-1)*s));
-VG.E=mat(VG.V,VG.emb,0.3);VG.W1=mat(VG.ctx*VG.emb,VG.hid,0.12);VG.b1=new Array(VG.hid).fill(0);
-VG.W2=mat(VG.hid,VG.V,0.12);VG.b2=new Array(VG.V).fill(0);
-VG.params=VG.V*VG.emb+VG.ctx*VG.emb*VG.hid+VG.hid+VG.hid*VG.V+VG.V;
-$("vg-params").textContent=VG.params.toLocaleString();})();
-function vgForward(ids){const x=[];ids.forEach(id=>x.push(...VG.E[id]));
- const h=new Array(VG.hid),pre=new Array(VG.hid);
- for(let j=0;j<VG.hid;j++){let s=VG.b1[j];for(let i=0;i<x.length;i++)s+=x[i]*VG.W1[i][j];pre[j]=s;h[j]=Math.tanh(s);}
- const logits=new Array(VG.V);for(let v=0;v<VG.V;v++){let s=VG.b2[v];for(let j=0;j<VG.hid;j++)s+=h[j]*VG.W2[j][v];logits[v]=s;}
- return{x,h,pre,logits};}
-function vgTrainStep(lr){const data=VG_TEXT;let totalLoss=0;const B=16;
- for(let b=0;b<B;b++){const pos=VG.ctx+Math.floor(Math.random()*(data.length-VG.ctx-1));
-  const ids=[...data.slice(pos-VG.ctx,pos)].map(c=>VG.ix[c]??0),target=VG.ix[data[pos]]??0;
-  const{x,h,logits}=vgForward(ids);const mx=Math.max(...logits);
-  const ex=logits.map(l=>Math.exp(l-mx)),sum=ex.reduce((a,c)=>a+c,0),p=ex.map(e=>e/sum);
-  totalLoss+=-Math.log(p[target]+1e-9);
-  const dl=p.slice();dl[target]-=1;
-  const dh=new Array(VG.hid).fill(0);
-  for(let j=0;j<VG.hid;j++){for(let v=0;v<VG.V;v++){dh[j]+=dl[v]*VG.W2[j][v];VG.W2[j][v]-=lr/B*h[j]*dl[v];}}
-  for(let v=0;v<VG.V;v++)VG.b2[v]-=lr/B*dl[v];
-  const dx=new Array(x.length).fill(0);
-  for(let j=0;j<VG.hid;j++){const dpre=dh[j]*(1-h[j]*h[j]);VG.b1[j]-=lr/B*dpre;
-   for(let i=0;i<x.length;i++){dx[i]+=dpre*VG.W1[i][j];VG.W1[i][j]-=lr/B*x[i]*dpre;}}
-  ids.forEach((id,k)=>{for(let e=0;e<VG.emb;e++)VG.E[id][e]-=lr/B*dx[k*VG.emb+e];});}
- return totalLoss/B;}
-function vgChart(){const c=$("vg-chart"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
- if(VG.losses.length<2)return;const mx=Math.max(...VG.losses)*1.05;
- g.strokeStyle="#64ffda";g.lineWidth=2;g.beginPath();
- VG.losses.forEach((l,i)=>{const x=i/(VG.losses.length-1)*(c.width-20)+10,y=c.height-12-(l/mx)*(c.height-24);
-  i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
- g.fillStyle="#a3a3ad";g.font="13px monospace";g.fillText("loss "+VG.losses[VG.losses.length-1].toFixed(3),12,16);}
-$("vg-temp").oninput=e=>$("vg-tempv").textContent=e.target.value;
-$("vg-train").onclick=()=>{$("vg-train").disabled=true;VG.losses=[];let step=0;const total=900;
- const tick=()=>{for(let i=0;i<30&&step<total;i++,step++){const l=vgTrainStep(0.35);
-   if(step%30===0)VG.losses.push(l);}
-  $("vg-loss").textContent=VG.losses[VG.losses.length-1]?.toFixed(3)??"—";
-  $("vg-steps").textContent=step;vgChart();
-  if(step<total)requestAnimationFrame(tick);
-  else{VG.trained=true;$("vg-train").disabled=false;$("vg-out").textContent="Trained. Now generate.";}};
- tick();};
-$("vg-gen").onclick=()=>{if(!VG.trained){$("vg-out").textContent="Train first bro — hit Train Vgpt.";return;}
- let out=$("vg-prompt").value.toLowerCase()||"the ";const temp=parseFloat($("vg-temp").value);
- for(let n=0;n<220;n++){const ctx=out.slice(-VG.ctx).padStart(VG.ctx," ");
-  const ids=[...ctx].map(c=>VG.ix[c]??0);const{logits}=vgForward(ids);
-  const scaled=logits.map(l=>l/temp),mx=Math.max(...scaled);
-  const ex=scaled.map(l=>Math.exp(l-mx)),sum=ex.reduce((a,c)=>a+c,0);
-  let r=Math.random()*sum,pick=0;for(let v=0;v<VG.V;v++){r-=ex[v];if(r<=0){pick=v;break;}}
-  out+=VG.chars[pick];}
- $("vg-out").textContent=out;};
-
 
 /* ---------- Duck Ai chat brain (local, no API keys) ---------- */
 const DUCK_KB=[
@@ -332,7 +229,7 @@ That's me, by the way 🦆 — switch to **Fix an issue** mode and watch me patc
 - **Server**: exposes **tools** (actions), **resources** (data) and **prompts**
 - **Transport**: JSON-RPC 2.0 over stdio or HTTP
 
-Instead of writing a custom integration per app, you build one MCP server and every MCP client can use it. Vignesh built one from scratch — try the **MCP Server** playground tab to send real JSON-RPC requests.`},
+Instead of writing a custom integration per app, you build one MCP server and every MCP client can use it.`},
 {k:"eval evals evaluation benchmark metrics f1 recall mrr testing quality",
  t:"Evals",
  a:`**Evals** are how you know your AI system actually works — a test set with numbers, not vibes.
@@ -493,7 +390,7 @@ function duckAnswer(qRaw){
   if(sc>bestScore){bestScore=sc;best=e;}
  }
  if(best&&bestScore>=2)return best.a;
- return `Good question — that one's outside my local brain's training pond 🦆\n\nI'm a **demo assistant running 100% in your browser** (no API keys), so I know these best:\n\n- **AI/ML concepts** — RAG, transformers, attention, embeddings, agents, MCP, evals, RL, fine-tuning\n- **Vignesh's projects** — Vgpt, Duck Ai, Rocket Lander, LLM Gateway\n- **Coding help** — paste a bug or error and I'll debug it\n- **Math** — try "what is 128 * 46?"\n\nTry rephrasing with one of those keywords, or tap a suggestion below.`;
+ return `Good question — that one's outside my local brain's training pond 🦆\n\nI'm a **demo assistant running 100% in your browser** (no API keys), so I know these best:\n\n- **AI/ML concepts** — RAG, transformers, attention, embeddings, agents, MCP, evals, RL, fine-tuning\n- **Vignesh's projects** — Duck Ai, Rocket Lander, LLM Gateway\n- **Coding help** — paste a bug or error and I'll debug it\n- **Math** — try "what is 128 * 46?"\n\nTry rephrasing with one of those keywords, or tap a suggestion below.`;
 }
 function duckMd(md){
  let h=esc(md);
@@ -563,65 +460,6 @@ $("duck-mode-fix").onclick=()=>duckMode(false);
 duckReset();
 
 
-/* ---------- Vgpt chat (ChatGPT-style, shared brain) ---------- */
-function vgptAnswer(q){
- const low=String(q||"").toLowerCase();
- if(/^(hi|hello|hey|yo|namaste|hola)\b/.test(low))
-  return "Hello! I'm **Vgpt** ✦ — Vignesh's GPT.\n\nAsk me anything: **AI/ML concepts**, coding help, math, or about Vignesh's projects. I answer instantly with a local brain in your browser — and in **Train Vgpt** mode you can watch my neural net actually learn.";
- if(/who are you|your name/.test(low))
-  return "I'm **Vgpt** ✦, a GPT built from scratch by **Vignesh Devarakonda** — own autograd, multi-head attention, trained live in the **Train Vgpt** tab. This chat mode uses a local knowledge brain so I can answer instantly, no API keys.";
- let a=duckAnswer(q);
- a=a.replace(/Duck Ai/g,"Vgpt").replace(/🦆/g,"✦")
-    .replace(/\*\*Fix an issue\*\* mode/g,"**Duck Ai** tab")
-    .replace(/my \*\*Fix an issue\*\* mode/g,"the **Duck Ai** tab");
- return a;
-}
-const VG_CHIPS=["What is RAG?","Explain transformers simply","Write a Python fibonacci function","Who is Vignesh?","What is 256 * 128?","How do AI agents work?"];
-let vgBusy=false;
-function vgAdd(role,text){
- const row=document.createElement("div");row.className="msg "+role;
- row.innerHTML='<div class="ava">'+(role==="vgpt"?"✦":"🧑")+'</div><div class="bubble"></div>';
- row.querySelector(".bubble").innerHTML=duckMd(text);
- $("vg-msgs").appendChild(row);$("vg-msgs").scrollTop=$("vg-msgs").scrollHeight;
- return row.querySelector(".bubble");
-}
-async function vgSend(text){
- const q=(text??$("vg-input").value).trim();
- if(!q||vgBusy)return;
- vgBusy=true;$("vg-send").disabled=true;
- vgAdd("user",q);$("vg-input").value="";$("vg-input").style.height="auto";
- const bubble=vgAdd("vgpt","");bubble.innerHTML='<span class="typing"></span>';
- await new Promise(r=>setTimeout(r,420));
- const full=vgptAnswer(q),words=full.split(/(\s+)/);let shown="";
- for(let i=0;i<words.length;i++){shown+=words[i];
-  if(i%3===0||i===words.length-1){bubble.innerHTML=duckMd(shown);
-   $("vg-msgs").scrollTop=$("vg-msgs").scrollHeight;
-   await new Promise(r=>setTimeout(r,14));}}
- bubble.innerHTML=duckMd(full);$("vg-msgs").scrollTop=$("vg-msgs").scrollHeight;
- vgBusy=false;$("vg-send").disabled=false;$("vg-input").focus();
-}
-function vgReset(){
- $("vg-msgs").innerHTML="";
- vgAdd("vgpt","Hello! I'm **Vgpt** ✦ — ask me anything.\n\nAI/ML, coding, math, Vignesh's projects… I answer right here in your browser. Or switch to **Train Vgpt** to watch my neural net learn from scratch.");
-}
-VG_CHIPS.forEach(c=>{const b=document.createElement("button");b.className="chip";b.textContent=c;
- b.onclick=()=>vgSend(c);$("vg-chips").appendChild(b);});
-$("vg-send").onclick=()=>vgSend();
-$("vg-input").addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();vgSend();}});
-$("vg-input").addEventListener("input",e=>{
- e.target.style.height="auto";e.target.style.height=Math.min(130,e.target.scrollHeight)+"px";});
-$("vg-new").onclick=()=>{vgReset();$("vg-input").focus();};
-function vgMode(chat){
- $("vg-chat").style.display=chat?"flex":"none";
- $("vg-trainui").style.display=chat?"none":"block";
- $("vg-mode-chat").classList.toggle("on",chat);
- $("vg-mode-train").classList.toggle("on",!chat);
-}
-$("vg-mode-chat").onclick=()=>vgMode(true);
-$("vg-mode-train").onclick=()=>vgMode(false);
-vgReset();
-
 /* ---------- Duck Ai issue fixer ---------- */
 const DUCK_CASES=[
 {title:"average() returns wrong result",issue:"#42 average() returns wrong result\naverage([10,20,30]) should be 20 but returns 15.",
@@ -664,53 +502,6 @@ $("duck-run").onclick=async()=>{const c=DUCK_CASES[$("duck-sel").value];let log=
    await say("✅ SUCCESS after "+(i+1)+" attempt(s)\n\n"+diff+"\n\nPR: Fix "+c.title+" — verified by tests.");return;}
   await say("🤔 Reflect: still red, iterating…");}
  await say("❌ No candidate passed.");};
-
-/* ---------- MCP playground ---------- */
-const MCP_TOOLS=[
-{name:"calculator",description:"Evaluate an arithmetic expression",inputSchema:{type:"object",properties:{expression:{type:"string"}}}},
-{name:"summarize_text",description:"Extractive summary",inputSchema:{type:"object",properties:{text:{type:"string"},sentences:{type:"number"}}}},
-{name:"convert_units",description:"Convert units (km/mi, kg/lb, c/f)",inputSchema:{type:"object",properties:{value:{type:"number"},from:{type:"string"},to:{type:"string"}}}},
-{name:"current_time",description:"Current time in a timezone",inputSchema:{type:"object",properties:{timezone:{type:"string"}}}}];
-let mcpId=0;
-function mcpCallTool(name,args){
- if(name==="calculator"){const e=String(args.expression||"");
-  if(!/^[0-9+\-*/().\s%]+$/.test(e))throw new Error("unsafe expression rejected");
-  return e+" = "+Function("return ("+e+")")();}
- if(name==="summarize_text"){const s=String(args.text||"").split(/(?<=[.!?])\s+/).filter(Boolean);
-  const freq={};tok(args.text||"").forEach(t=>freq[t]=(freq[t]||0)+1);
-  return s.map(x=>({x,sc:tok(x).reduce((a,t)=>a+(freq[t]||0),0)}))
-   .sort((a,b)=>b.sc-a.sc).slice(0,args.sentences||2).map(o=>o.x).join(" ")||"(empty)";}
- if(name==="convert_units"){const v=+args.value,f=args.from,t=args.to;
-  const table={"km>mi":v*0.621371,"mi>km":v/0.621371,"kg>lb":v*2.20462,"lb>kg":v/2.20462,
-   "c>f":v*9/5+32,"f>c":(v-32)*5/9};const r=table[f+">"+t];
-  if(r===undefined)throw new Error("unsupported conversion "+f+" to "+t);
-  return v+" "+f+" = "+r.toFixed(4)+" "+t;}
- if(name==="current_time"){return new Date().toLocaleString("en-IN",{timeZone:args.timezone||"Asia/Calcutta"})+" ("+(args.timezone||"Asia/Calcutta")+")";}
- throw new Error("unknown tool "+name);}
-function mcpHandle(req){
- if(req.method==="initialize")return{protocolVersion:"2025-03-26",capabilities:{tools:{},resources:{},prompts:{}},
-  serverInfo:{name:"vignesh-mcp-server",version:"1.0.0"}};
- if(req.method==="tools/list")return{tools:MCP_TOOLS};
- if(req.method==="resources/list")return{resources:[{uri:"info://server",name:"Server info"},{uri:"workspace:///notes.txt",name:"notes.txt"}]};
- if(req.method==="prompts/list")return{prompts:[{name:"summarize"},{name:"code_review"},{name:"explain_concept"}]};
- if(req.method==="tools/call"){try{return{content:[{type:"text",text:String(mcpCallTool(req.params.name,req.params.arguments||{}))}],isError:false};}
-  catch(e){return{content:[{type:"text",text:"Error: "+e.message}],isError:true};}}
- const err=new Error("method not found");err.code=-32601;throw err;}
-function mcpSend(method,params){const req={jsonrpc:"2.0",id:++mcpId,method,...(params?{params}:{})};
- let res;try{res={jsonrpc:"2.0",id:req.id,result:mcpHandle(req)};}
- catch(e){res={jsonrpc:"2.0",id:req.id,error:{code:e.code||-32603,message:e.message}};}
- $("mcp-out").textContent="→ "+JSON.stringify(req,null,2)+"\n\n← "+JSON.stringify(res,null,2);}
-document.querySelectorAll("[data-mcp]").forEach(b=>b.onclick=()=>mcpSend(b.dataset.mcp,
- b.dataset.mcp==="initialize"?{protocolVersion:"2025-03-26",clientInfo:{name:"live-apps",version:"1.0"}}:undefined));
-const MCP_ARG_EXAMPLES={calculator:'{"expression":"(12+8)*3"}',
- summarize_text:'{"text":"Rockets land on pads. Agents use tools. Rockets need fuel. Evals measure quality.","sentences":2}',
- convert_units:'{"value":100,"from":"km","to":"mi"}',current_time:'{"timezone":"Asia/Calcutta"}'};
-$("mcp-tool").onchange=e=>$("mcp-args").value=MCP_ARG_EXAMPLES[e.target.value];
-$("mcp-call").onclick=()=>{let args;try{args=JSON.parse($("mcp-args").value);}
- catch(e){$("mcp-out").textContent="Invalid JSON arguments: "+e.message;return;}
- mcpSend("tools/call",{name:$("mcp-tool").value,arguments:args});};
-
-
 
 /* ---------- Agent Orchestration sim ---------- */
 $("ag-run").onclick=async()=>{const goal=$("ag-goal").value;let log="";
